@@ -68,8 +68,27 @@ export function eliminarProducto(id) {
 // ---- Pedidos (carrito / checkout con QR) ----
 const pedidosRef = collection(db, "pedidos");
 
+// "pedido_estado/{id}" es un espejo público (mismo id que el pedido) para que el
+// cliente vea el estado y su boleta sin necesitar login ni exponer el resto de pedidos.
+function datosEstadoPublico(data, estado, receiptCode, verificadoEn) {
+  return {
+    cliente: data.cliente,
+    telefono: data.telefono,
+    items: data.items.map(({ nombre, cantidad, precio }) => ({ nombre, cantidad, precio })),
+    total: data.total,
+    estado,
+    receiptCode: receiptCode || "",
+    verificadoEn: verificadoEn || null,
+  };
+}
+
 export function crearPedido(data) {
-  return setDoc(doc(pedidosRef), { ...data, estado: "Pendiente", creadoEn: serverTimestamp() });
+  const ref = doc(pedidosRef);
+  const pedido = { ...data, estado: "Pendiente", creadoEn: serverTimestamp() };
+  const batch = writeBatch(db);
+  batch.set(ref, pedido);
+  batch.set(doc(db, "pedido_estado", ref.id), datosEstadoPublico(data, "Pendiente", "", null));
+  return batch.commit().then(() => ref.id);
 }
 
 export function watchPedidos(cb) {
@@ -78,14 +97,29 @@ export function watchPedidos(cb) {
   });
 }
 
+// Lectura pública en tiempo real del estado/boleta de un pedido propio (pestaña "Mis pedidos").
+export function watchPedidoEstado(id, cb) {
+  return onSnapshot(doc(db, "pedido_estado", id), (snap) => cb(snap.exists() ? { id, ...snap.data() } : null));
+}
+
+function boletaCode(id) {
+  return "BV-" + id.slice(0, 6).toUpperCase();
+}
+
 export function actualizarEstadoPedido(id, estado, dispositivo) {
-  return updateDoc(doc(db, "pedidos", id), { estado, ...(dispositivo ? { dispositivo } : {}) });
+  const batch = writeBatch(db);
+  batch.update(doc(db, "pedidos", id), { estado, ...(dispositivo ? { dispositivo } : {}) });
+  batch.update(doc(db, "pedido_estado", id), { estado });
+  return batch.commit();
 }
 
 // Confirma el pago de un pedido y descuenta el stock vendido de una sola vez.
 export function confirmarPagoPedido(pedido, dispositivo) {
   const batch = writeBatch(db);
   batch.update(doc(db, "pedidos", pedido.id), { estado: "Pagado", ...(dispositivo ? { dispositivo } : {}) });
+  batch.update(doc(db, "pedido_estado", pedido.id), {
+    estado: "Pagado", receiptCode: boletaCode(pedido.id), verificadoEn: serverTimestamp(),
+  });
   for (const item of pedido.items || []) {
     batch.update(doc(db, "inventario", item.productoId), { stock: increment(-item.cantidad) });
   }
@@ -93,7 +127,10 @@ export function confirmarPagoPedido(pedido, dispositivo) {
 }
 
 export function eliminarPedido(id) {
-  return deleteDoc(doc(db, "pedidos", id));
+  const batch = writeBatch(db);
+  batch.delete(doc(db, "pedidos", id));
+  batch.delete(doc(db, "pedido_estado", id));
+  return batch.commit();
 }
 
 // ---- Configuración de pago (QR Yape/Plin EMVCo + Lemon Cash) ----
