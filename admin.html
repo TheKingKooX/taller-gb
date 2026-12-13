@@ -272,8 +272,8 @@ import {
   watchConfigPago, guardarConfigPago,
   watchPedidos, actualizarEstadoPedido, eliminarPedido, confirmarPagoPedido,
   watchCitas, actualizarEstadoCita, eliminarCita,
-  watchClientes, restablecerPinCliente,
-} from './firebase.js?v=8';
+  watchClientes, restablecerPinCliente, limpiarSolicitudReset,
+} from './firebase.js?v=9';
 import { leerEmvcoDeImagen } from './pago.js';
 
 const loginGate = document.getElementById('loginGate');
@@ -662,7 +662,9 @@ function renderClientes(clientes){
       <td data-label="Cliente">${c.nombre || ''}<br><small style="color:var(--ink-2)">${c.telefono}</small></td>
       <td data-label="Método">${c.metodo === 'google' ? 'Google' : 'PIN'}</td>
       <td data-label="Estado">${estado}</td>
-      <td class="row-actions">${c.metodo === 'pin' ? `<button onclick="window.__restablecerPin('${c.telefono}')">Restablecer PIN</button>` : ''}</td>
+      <td class="row-actions">${c.metodo === 'pin'
+        ? `<button onclick="window.__restablecerPin('${c.telefono}')">Restablecer PIN</button>`
+        : (c.resetRequested ? `<button onclick="window.__limpiarSolicitud('${c.telefono}')">Marcar atendido</button>` : '')}</td>
     </tr>`;
   }).join('');
 }
@@ -670,6 +672,11 @@ function renderClientes(clientes){
 window.__restablecerPin = async (telefono) => {
   if (!confirm('¿Restablecer el PIN de este cliente? Deberá crear uno nuevo en su próximo ingreso.')) return;
   try { await restablecerPinCliente(telefono); mostrarToast('PIN restablecido'); }
+  catch (err) { mostrarToast('Error: ' + err.message); }
+};
+
+window.__limpiarSolicitud = async (telefono) => {
+  try { await limpiarSolicitudReset(telefono); mostrarToast('Solicitud marcada como atendida'); }
   catch (err) { mostrarToast('Error: ' + err.message); }
 };
 

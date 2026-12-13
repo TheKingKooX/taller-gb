@@ -146,7 +146,8 @@ input,textarea{width:100%;background:var(--card-2);border:1px solid var(--line);
 .err-txt{color:#F87171;font-size:12px;margin-top:8px}
 .link-reset{width:100%;margin-top:8px;font-size:12px;color:var(--ink-2);text-decoration:underline;text-align:center}
 .link-reset.hidden{display:none}
-#lgNombreBox.hidden,#lgPinBox.hidden{display:none}
+#lgNombreBox.hidden,#lgPinBox.hidden,#btnLoginGoogle.hidden,#lgSepO.hidden,#lgGoogleHola.hidden,#lgTelefonoLbl.hidden{display:none}
+.cuenta-icono{display:flex;align-items:center;gap:6px}
 .cuenta-box{background:var(--card-2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;font-size:13px}
 .cuenta-box button{color:var(--ink-2);font-size:12px;text-decoration:underline}
 .boleta{background:var(--card-2);border:1px solid var(--line);border-radius:10px;padding:16px}
@@ -171,6 +172,7 @@ input,textarea{width:100%;background:var(--card-2);border:1px solid var(--line);
     <div><b>GB Taller y Venta de Repuestos</b><small>Repuestos y accesorios originales · Lima</small></div>
     <button class="btn-cita" id="btnAbrirCita"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Agendar cita</span></button>
     <button class="btn-cita" id="btnAbrirMisPedidos"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>Mis pedidos</span></button>
+    <button class="btn-cita" id="btnCuenta"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span id="btnCuentaTxt">Ingresar</span></button>
   </div>
 </header>
 
@@ -248,10 +250,11 @@ input,textarea{width:100%;background:var(--card-2);border:1px solid var(--line);
 <div class="overlay hidden" id="overlayLogin">
   <div class="modal">
     <div class="modal-hdr"><b>Ingresa a tu cuenta</b><button id="btnCerrarLogin" aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-    <p class="aviso" style="margin-top:0">Necesitas una cuenta para comprar: así no perdemos tus datos y puedes ver el estado de tus pedidos.</p>
+    <p class="aviso" style="margin-top:0" id="lgAviso">Necesitas una cuenta para comprar: así no perdemos tus datos y puedes ver el estado de tus pedidos.</p>
+    <p class="aviso hidden" id="lgGoogleHola" style="margin-top:0"></p>
     <button type="button" class="btn-google" id="btnLoginGoogle"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.4 29.3 35 24 35c-6.1 0-11-4.9-11-11s4.9-11 11-11c2.8 0 5.3 1 7.3 2.7l5.7-5.7C33.6 6.5 29.1 4.5 24 4.5 13.2 4.5 4.5 13.2 4.5 24S13.2 43.5 24 43.5 43.5 34.8 43.5 24c0-1.2-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.5 15.9 18.9 13 24 13c2.8 0 5.3 1 7.3 2.7l5.7-5.7C33.6 6.5 29.1 4.5 24 4.5c-7.7 0-14.3 4.4-17.7 10.2z"/><path fill="#4CAF50" d="M24 43.5c5 0 9.5-1.9 12.9-5.1l-6-5c-1.9 1.5-4.3 2.4-7 2.4-5.3 0-9.7-3.6-11.3-8.4l-6.4 5C8.6 38.9 15.7 43.5 24 43.5z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6 5C40.8 35.5 43.5 29.9 43.5 24c0-1.2-.1-2.4-.4-3.5z"/></svg>Continuar con Google</button>
-    <p class="sep-o">— o con tu WhatsApp —</p>
-    <label>Tu WhatsApp / celular</label>
+    <p class="sep-o" id="lgSepO">— o con tu WhatsApp —</p>
+    <label id="lgTelefonoLbl">Tu WhatsApp / celular</label>
     <input id="lg-telefono" placeholder="9XXXXXXXX" maxlength="9" inputmode="numeric">
     <div id="lgNombreBox">
       <label>Tu nombre</label>
@@ -287,14 +290,14 @@ import {
   watchInventario, watchConfigPago, crearPedido, crearCita, watchPedidoEstado,
   obtenerCliente, crearClientePin, crearClienteGoogle, establecerPinCliente,
   registrarFalloPin, limpiarFallosPin, solicitarResetPin, loginGoogleCliente,
-} from './firebase.js?v=6';
+  watchCliente, vincularUidTelefono, obtenerTelefonoPorUid,
+} from './firebase.js?v=7';
 import { injectEmvcoAmount, buildQrSvgFromText } from './pago.js';
 
 const WHATSAPP_NUM = '51960628745';
 const CATEGORIAS = ['Frenos', 'Transmisión', 'Motor', 'Eléctrico', 'Suspensión', 'Accesorios'];
 const MOTOS = ['Honda MSX 125', 'Yamaha NMAX 155', 'Pulsar NS 200', 'Honda XR 190L', 'KTM Duke 200'];
 const CARRITO_KEY = 'gb_carrito_v1';
-const MIS_PEDIDOS_KEY = 'gb_mis_pedidos_v1';
 
 const ICONO_BUSCAR = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>';
 const ICONO_WA = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.4A10 10 0 1 0 12 2Zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 20Zm4.4-5.9c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.6.1-.2.2-.6.8-.8 1-.1.2-.3.2-.5.1-1.4-.6-2.3-1.1-3.2-2.6-.2-.4.2-.4.6-1.2.1-.1 0-.3 0-.4s-.6-1.6-.9-2.1c-.2-.5-.5-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2.1 3.1 5 4.4.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1-.1-.1-.3-.2-.5-.3Z"/></svg>';
@@ -460,6 +463,7 @@ const CLIENTE_SESION_KEY = 'gb_cliente_sesion_v1';
 let clienteSesion = cargarSesion();
 let lgCliente = null; // cliente ya existente encontrado por teléfono (login modal)
 let lgTrasLogin = null; // callback a ejecutar al loguear con éxito
+let lgGoogleUser = null; // {uid, nombre} tras pulsar "Continuar con Google", a la espera del teléfono
 
 function cargarSesion(){
   try { return JSON.parse(localStorage.getItem(CLIENTE_SESION_KEY)) || null; } catch { return null; }
@@ -476,14 +480,33 @@ function cerrarSesion(){
 function abrirLogin(trasLogin){
   lgTrasLogin = trasLogin || null;
   lgCliente = null;
+  lgGoogleUser = null;
   document.getElementById('lg-telefono').value = '';
   document.getElementById('lg-nombre').value = '';
   document.getElementById('lg-pin').value = '';
+  document.getElementById('lgAviso').classList.remove('hidden');
+  document.getElementById('lgGoogleHola').classList.add('hidden');
+  document.getElementById('btnLoginGoogle').classList.remove('hidden');
+  document.getElementById('lgSepO').classList.remove('hidden');
+  document.getElementById('lgTelefonoLbl').classList.remove('hidden');
+  document.getElementById('lg-telefono').classList.remove('hidden');
   document.getElementById('lgNombreBox').classList.remove('hidden');
   document.getElementById('lgPinBox').classList.add('hidden');
   document.getElementById('btnLgReset').classList.add('hidden');
   document.getElementById('lgErr').style.display = 'none';
   document.getElementById('overlayLogin').classList.remove('hidden');
+}
+
+// Tras elegir Google, solo falta el teléfono (o nada, si ya estaba vinculado):
+// se oculta todo lo demás para no volver a pedir nombre ni PIN.
+function mostrarPasoTelefonoGoogle(nombreGoogle){
+  document.getElementById('lgAviso').classList.add('hidden');
+  document.getElementById('lgGoogleHola').textContent = `Hola, ${nombreGoogle}. Ingresa tu WhatsApp para terminar de crear tu cuenta.`;
+  document.getElementById('lgGoogleHola').classList.remove('hidden');
+  document.getElementById('btnLoginGoogle').classList.add('hidden');
+  document.getElementById('lgSepO').classList.add('hidden');
+  document.getElementById('lgNombreBox').classList.add('hidden');
+  document.getElementById('lgPinBox').classList.add('hidden');
 }
 document.getElementById('btnCerrarLogin').onclick = () => document.getElementById('overlayLogin').classList.add('hidden');
 document.getElementById('overlayLogin').addEventListener('click', (e) => { if (e.target.id === 'overlayLogin') e.currentTarget.classList.add('hidden'); });
@@ -500,19 +523,26 @@ document.getElementById('lg-telefono').addEventListener('input', async (e) => {
   document.getElementById('lgErr').style.display = 'none';
   if (digits.length !== 9 || !digits.startsWith('9')) {
     lgCliente = null;
-    document.getElementById('lgNombreBox').classList.remove('hidden');
-    document.getElementById('lgPinBox').classList.add('hidden');
+    if (!lgGoogleUser) {
+      document.getElementById('lgNombreBox').classList.remove('hidden');
+      document.getElementById('lgPinBox').classList.add('hidden');
+    }
     return;
   }
   const seq = ++lgLookupSeq;
   const cliente = await obtenerCliente(digits);
   if (seq !== lgLookupSeq) return;
   lgCliente = cliente;
+  if (lgGoogleUser) return; // en modo Google no se pide PIN ni nombre, solo el teléfono
   const nombreBox = document.getElementById('lgNombreBox');
   const pinBox = document.getElementById('lgPinBox');
   const pinLabel = document.getElementById('lgPinLabel');
   const resetBtn = document.getElementById('btnLgReset');
-  if (cliente) {
+  if (cliente && cliente.metodo === 'google') {
+    nombreBox.classList.add('hidden');
+    pinBox.classList.add('hidden');
+    lgMostrarError('Esta cuenta ya usa Google. Pulsa "Continuar con Google" arriba para ingresar.');
+  } else if (cliente) {
     nombreBox.classList.add('hidden');
     pinBox.classList.remove('hidden');
     pinLabel.textContent = cliente.pinSet ? `Hola de nuevo, ${cliente.nombre}. Ingresa tu PIN` : 'Crea un PIN de 4 dígitos';
@@ -538,6 +568,7 @@ document.getElementById('btnLgReset').onclick = async () => {
 async function completarLogin(telefono, nombre){
   guardarSesion({ telefono, nombre });
   document.getElementById('overlayLogin').classList.add('hidden');
+  renderBtnCuenta();
   if (lgTrasLogin) { const cb = lgTrasLogin; lgTrasLogin = null; cb(); }
 }
 
@@ -545,21 +576,15 @@ document.getElementById('btnLoginGoogle').onclick = async () => {
   const boton = document.getElementById('btnLoginGoogle');
   boton.disabled = true;
   try {
-    await loginGoogleCliente();
-    const digits = (document.getElementById('lg-telefono').value || '').replace(/\D/g, '');
-    if (digits.length !== 9 || !digits.startsWith('9')) {
-      lgMostrarError('Ingresa primero tu WhatsApp (9 dígitos) para vincular tu cuenta de Google.');
+    const user = await loginGoogleCliente();
+    const telefonoVinculado = await obtenerTelefonoPorUid(user.uid);
+    if (telefonoVinculado) {
+      const cliente = await obtenerCliente(telefonoVinculado);
+      await completarLogin(telefonoVinculado, cliente ? cliente.nombre : (user.displayName || ''));
       return;
     }
-    let cliente = lgCliente;
-    if (!cliente) {
-      const nombre = (document.getElementById('lg-nombre').value || '').trim();
-      if (nombre.length < 3) { lgMostrarError('Ingresa tu nombre y apellido.'); return; }
-      await crearClienteGoogle(digits, nombre);
-      await completarLogin(digits, nombre);
-    } else {
-      await completarLogin(digits, cliente.nombre);
-    }
+    lgGoogleUser = { uid: user.uid, nombre: user.displayName || 'Cliente' };
+    mostrarPasoTelefonoGoogle(lgGoogleUser.nombre);
   } catch (err) {
     lgMostrarError('No se pudo iniciar sesión con Google: ' + err.message);
   } finally {
@@ -570,10 +595,25 @@ document.getElementById('btnLoginGoogle').onclick = async () => {
 document.getElementById('btnLgContinuar').addEventListener('click', async () => {
   const digits = (document.getElementById('lg-telefono').value || '').replace(/\D/g, '');
   if (digits.length !== 9 || !digits.startsWith('9')) { lgMostrarError('Ingresa un WhatsApp válido de 9 dígitos (empieza con 9).'); return; }
-  const pin = (document.getElementById('lg-pin').value || '').replace(/\D/g, '');
   const boton = document.getElementById('btnLgContinuar');
   boton.disabled = true;
   try {
+    if (lgGoogleUser) {
+      const cliente = lgCliente || await obtenerCliente(digits);
+      await vincularUidTelefono(lgGoogleUser.uid, digits);
+      if (cliente) {
+        await completarLogin(digits, cliente.nombre);
+      } else {
+        await crearClienteGoogle(digits, lgGoogleUser.nombre);
+        await completarLogin(digits, lgGoogleUser.nombre);
+      }
+      return;
+    }
+    if (lgCliente && lgCliente.metodo === 'google') {
+      lgMostrarError('Esta cuenta usa Google. Pulsa "Continuar con Google" arriba para ingresar.');
+      return;
+    }
+    const pin = (document.getElementById('lg-pin').value || '').replace(/\D/g, '');
     if (lgCliente && lgCliente.pinSet) {
       if (pin.length !== 4) { lgMostrarError('Ingresa tu PIN de 4 dígitos.'); return; }
       if (pin === String(lgCliente.pin || '')) {
@@ -611,13 +651,25 @@ function requiereCuenta(cb){
   abrirLogin(cb);
 }
 
+function renderBtnCuenta(){
+  document.getElementById('btnCuentaTxt').textContent = clienteSesion ? clienteSesion.nombre.split(' ')[0] : 'Ingresar';
+}
+document.getElementById('btnCuenta').onclick = () => {
+  if (clienteSesion) {
+    if (confirm('¿Cerrar sesión de ' + clienteSesion.nombre + '?')) { cerrarSesion(); renderBtnCuenta(); }
+    return;
+  }
+  abrirLogin(() => renderBtnCuenta());
+};
+renderBtnCuenta();
+
 document.getElementById('btnCambiarCuenta').onclick = () => {
   cerrarModal();
   cerrarSesion();
-  abrirLogin(() => { renderModal(); abrirModal(); });
+  abrirLogin(() => { renderBtnCuenta(); renderModal(); abrirModal(); });
 };
 
-document.getElementById('btnVerPedido').onclick = () => requiereCuenta(() => { renderModal(); abrirModal(); });
+document.getElementById('btnVerPedido').onclick = () => requiereCuenta(() => { renderBtnCuenta(); renderModal(); abrirModal(); });
 document.getElementById('btnCerrarModal').onclick = cerrarModal;
 document.getElementById('overlayCheckout').addEventListener('click', (e) => { if (e.target.id === 'overlayCheckout') cerrarModal(); });
 function abrirModal(){ document.getElementById('overlayCheckout').classList.remove('hidden'); }
@@ -687,8 +739,7 @@ document.getElementById('btnConfirmar').addEventListener('click', async () => {
   const boton = document.getElementById('btnConfirmar');
   boton.disabled = true; boton.textContent = 'Enviando…';
   try {
-    const id = await crearPedido(pedido);
-    guardarIdPedido(id);
+    await crearPedido(pedido);
     carrito = {}; guardarCarrito(); cerrarModal();
     abrirMisPedidos();
   } catch (err) {
@@ -811,35 +862,33 @@ watchInventario((data) => { items = data; render(); renderBarra(); });
 watchConfigPago((cfg) => { configPago = cfg; if (!document.getElementById('overlayCheckout').classList.contains('hidden')) renderZonaQr(); });
 renderBarra();
 
-// ---- Mis pedidos (seguimiento por navegador, sin login) ----
-function idsPedidosGuardados(){
-  try { return JSON.parse(localStorage.getItem(MIS_PEDIDOS_KEY)) || []; } catch { return []; }
-}
-function guardarIdPedido(id){
-  const ids = idsPedidosGuardados();
-  ids.unshift(id);
-  localStorage.setItem(MIS_PEDIDOS_KEY, JSON.stringify(ids.slice(0, 20)));
-}
-
+// ---- Mis pedidos (por cuenta: visibles desde cualquier dispositivo) ----
 const ESTADO_TXT = { Pendiente: 'Pendiente por verificar', Pagado: 'Pago verificado', Entregado: 'Entregado', Cancelado: 'Cancelado' };
 let unsubsMisPedidos = [];
 let pedidosEstadoCache = new Map();
 
 function abrirMisPedidos(){
-  document.getElementById('overlayMisPedidos').classList.remove('hidden');
-  unsubsMisPedidos.forEach(u => u());
-  unsubsMisPedidos = [];
-  pedidosEstadoCache.clear();
-  const ids = idsPedidosGuardados();
-  if (!ids.length) {
-    document.getElementById('listaMisPedidos').innerHTML = '<p class="aviso">Aún no has hecho ningún pedido desde este navegador.</p>';
-    return;
-  }
-  document.getElementById('listaMisPedidos').innerHTML = '<p class="aviso">Cargando…</p>';
-  ids.forEach(id => {
-    unsubsMisPedidos.push(watchPedidoEstado(id, (p) => {
-      if (p) pedidosEstadoCache.set(id, p); else pedidosEstadoCache.delete(id);
-      renderMisPedidos(ids);
+  requiereCuenta(() => {
+    document.getElementById('overlayMisPedidos').classList.remove('hidden');
+    unsubsMisPedidos.forEach(u => u());
+    unsubsMisPedidos = [];
+    pedidosEstadoCache.clear();
+    document.getElementById('listaMisPedidos').innerHTML = '<p class="aviso">Cargando…</p>';
+    unsubsMisPedidos.push(watchCliente(clienteSesion.telefono, (cliente) => {
+      const ids = (cliente && cliente.pedidoIds) || [];
+      unsubsMisPedidos.slice(1).forEach(u => u());
+      unsubsMisPedidos.length = 1;
+      pedidosEstadoCache.clear();
+      if (!ids.length) {
+        document.getElementById('listaMisPedidos').innerHTML = '<p class="aviso">Aún no has hecho ningún pedido con esta cuenta.</p>';
+        return;
+      }
+      ids.forEach(id => {
+        unsubsMisPedidos.push(watchPedidoEstado(id, (p) => {
+          if (p) pedidosEstadoCache.set(id, p); else pedidosEstadoCache.delete(id);
+          renderMisPedidos(ids);
+        }));
+      });
     }));
   });
 }

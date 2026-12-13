@@ -3,7 +3,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
 import {
   getFirestore, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp,
-  writeBatch, increment
+  writeBatch, increment, arrayUnion
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 import {
   getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
@@ -66,7 +66,7 @@ export function crearClientePin(telefono, nombre, pin) {
   return setDoc(doc(clientesRef, telefono), {
     telefono, nombre, metodo: "pin", pin, pinSet: true,
     failedAttempts: 0, resetRequested: false, resetRequestedAt: null,
-    creadoEn: serverTimestamp(), actualizadoEn: serverTimestamp(),
+    pedidoIds: [], creadoEn: serverTimestamp(), actualizadoEn: serverTimestamp(),
   });
 }
 
@@ -74,8 +74,25 @@ export function crearClienteGoogle(telefono, nombre) {
   return setDoc(doc(clientesRef, telefono), {
     telefono, nombre, metodo: "google", pin: "", pinSet: true,
     failedAttempts: 0, resetRequested: false, resetRequestedAt: null,
-    creadoEn: serverTimestamp(), actualizadoEn: serverTimestamp(),
+    pedidoIds: [], creadoEn: serverTimestamp(), actualizadoEn: serverTimestamp(),
   });
+}
+
+export function watchCliente(telefono, cb) {
+  return onSnapshot(doc(clientesRef, telefono), (snap) => cb(snap.exists() ? { telefono, ...snap.data() } : null));
+}
+
+// Vincula la cuenta de Google (uid) al teléfono del cliente, para reconocerlo
+// en cualquier dispositivo sin volver a pedir el teléfono.
+const uidTelefonoRef = collection(db, "uid_telefono");
+
+export function vincularUidTelefono(uid, telefono) {
+  return setDoc(doc(uidTelefonoRef, uid), { telefono });
+}
+
+export async function obtenerTelefonoPorUid(uid) {
+  const snap = await getDoc(doc(uidTelefonoRef, uid));
+  return snap.exists() ? snap.data().telefono : null;
 }
 
 // Usado tras un reset de admin: el cliente (mismo teléfono) crea un PIN nuevo.
@@ -109,6 +126,14 @@ export function restablecerPinCliente(telefono) {
   return updateDoc(doc(clientesRef, telefono), {
     pin: "", pinSet: false, failedAttempts: 0, resetRequested: false, resetRequestedAt: null,
     actualizadoEn: serverTimestamp(),
+  });
+}
+
+// Admin: marca como atendida una solicitud de restablecimiento (p.ej. cuenta
+// de Google, que no tiene PIN que resetear) sin tocar el PIN.
+export function limpiarSolicitudReset(telefono) {
+  return updateDoc(doc(clientesRef, telefono), {
+    resetRequested: false, resetRequestedAt: null, failedAttempts: 0, actualizadoEn: serverTimestamp(),
   });
 }
 
@@ -156,6 +181,9 @@ export function crearPedido(data) {
   const batch = writeBatch(db);
   batch.set(ref, pedido);
   batch.set(doc(db, "pedido_estado", ref.id), datosEstadoPublico(data, "Pendiente", "", null));
+  if (data.telefono) {
+    batch.update(doc(clientesRef, data.telefono), { pedidoIds: arrayUnion(ref.id) });
+  }
   return batch.commit().then(() => ref.id);
 }
 
