@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0A0B0D">
+<title>GB Taller y Venta de Repuestos</title>
+<script src="assets/qrcode.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0A0B0D; --card:#141619; --card-2:#1B1E23; --line:rgba(255,255,255,.08);
+  --ink:#F5F5F7; --ink-2:#8E94A0; --red:#D91E18; --wa:#1ED760;
+  --font-head:'Outfit',system-ui,sans-serif; --font-body:'Rubik',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);min-height:100vh}
+h1,.hdr-in b,.precio,.detalle-precio,.btn-agregar,.btn-confirmar,.barra-carrito button,.card-body b,.detalle-nombre{font-family:var(--font-head)}
+a,button,input,select{color:inherit;font:inherit}
+button{cursor:pointer;border:0;background:none}
+img{display:block;max-width:100%}
+svg{display:block;flex:none}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+header{position:sticky;top:0;z-index:10;background:rgba(10,11,13,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.hdr-in{display:flex;align-items:center;gap:12px;padding:14px 0}
+.hdr-in img{height:34px;width:auto;border-radius:6px;flex:none}
+.hdr-in>div:not(.btn-cita){min-width:0;overflow:hidden}
+.hdr-in b{font-size:16px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hdr-in small{display:block;color:var(--ink-2);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:420px){.btn-cita span{display:none}}
+.hero{padding:22px 0 14px}
+.hero h1{font-size:clamp(1.5rem,4vw,2.1rem);font-weight:800}
+.hero p{color:var(--ink-2);margin-top:6px;max-width:60ch;font-size:14px}
+.hero .contador{margin-top:10px;font-size:12.5px;color:var(--ink-2)}
+.buscador{margin-bottom:14px;position:relative}
+.buscador span{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--ink-2);font-size:15px;pointer-events:none}
+.buscador input{width:100%;height:46px;padding:0 16px 0 40px;border-radius:8px;background:var(--card);border:1px solid var(--line);font-size:14.5px;transition:border-color .15s}
+.buscador input:focus{outline:none;border-color:var(--red)}
+.filtros{display:flex;flex-wrap:nowrap;gap:8px;margin-bottom:10px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.filtros::-webkit-scrollbar{display:none}
+.filtros:last-of-type{margin-bottom:16px}
+.chip{flex:none;height:30px;padding:0 12px;border-radius:999px;background:transparent;border:1px solid var(--line);color:var(--ink-2);font-size:12px;font-weight:500;transition:background .15s,color .15s,border-color .15s;white-space:nowrap}
+.chip.on{background:rgba(217,30,24,.15);color:var(--red);border-color:rgba(217,30,24,.4);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;padding-bottom:100px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+.card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.35);border-color:rgba(255,255,255,.18)}
+.card .ph{aspect-ratio:1;background:var(--card-2);overflow:hidden;position:relative}
+.card .ph img{width:100%;height:100%;object-fit:cover}
+.card .ph.sin-foto{display:flex;align-items:center;justify-content:center;font-size:34px;color:var(--ink-2);opacity:.5}
+.card-body{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card-body b{font-size:14px;line-height:1.3}
+.cat-tag{font-size:11px;color:var(--ink-2)}
+.precio{font-size:17px;font-weight:800;margin-top:auto}
+.stock{font-size:11.5px}
+.stock.ok{color:#34D399}
+.stock.no{color:#F87171}
+.acciones-card{display:flex;gap:6px;margin-top:8px}
+.btn-wa-mini{width:40px;height:40px;flex:none;border-radius:8px;background:var(--wa);color:#04170B;display:flex;align-items:center;justify-content:center;font-size:16px;transition:transform .1s}
+.btn-wa-mini:active{transform:scale(.92)}
+.btn-agregar{flex:1;height:40px;border-radius:8px;background:var(--red);color:#fff;font-weight:800;font-size:13px;transition:transform .1s}
+.btn-agregar:active{transform:scale(.96)}
+.btn-agregar[disabled],.btn-wa-mini[disabled]{opacity:.4;pointer-events:none}
+.stepper-card{flex:1;height:40px;border-radius:8px;background:var(--red);display:flex;align-items:center;justify-content:space-between;color:#fff;font-weight:800;overflow:hidden}
+.stepper-card button{width:36px;height:100%;font-size:17px;display:flex;align-items:center;justify-content:center}
+.stepper-card span{font-size:14px}
+.vacio{grid-column:1/-1;text-align:center;color:var(--ink-2);padding:50px 10px;font-size:14px}
+footer{text-align:center;color:var(--ink-2);font-size:12px;padding:20px 0 90px}
+
+/* Barra flotante del carrito */
+.barra-carrito{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;box-shadow:0 -8px 24px rgba(0,0,0,.35)}
+.barra-carrito.hidden{display:none}
+.barra-carrito b{font-size:14px}
+.barra-carrito small{display:block;color:var(--ink-2);font-size:12px}
+.barra-carrito button{height:42px;padding:0 20px;border-radius:8px;background:var(--red);color:#fff;font-weight:800;font-size:13.5px}
+
+/* Modal de checkout */
+.overlay{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+.overlay.hidden{display:none}
+.modal{background:var(--bg);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 18px 28px;border:1px solid var(--line)}
+@media(min-width:640px){.overlay{align-items:center}.modal{border-radius:16px}}
+.modal-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.modal-hdr b{font-size:17px}
+.modal-hdr button{font-size:20px;color:var(--ink-2)}
+.item-carrito{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.item-carrito img{width:44px;height:44px;border-radius:6px;object-fit:cover;background:var(--card-2);flex:none}
+.item-carrito .info{flex:1;min-width:0}
+.item-carrito .info b{display:block;font-size:13.5px}
+.item-carrito .info small{color:var(--ink-2);font-size:12px}
+.qty-ctrl{display:flex;align-items:center;gap:8px}
+.qty-ctrl button{width:28px;height:28px;border-radius:6px;background:var(--card-2);border:1px solid var(--line);font-weight:700;display:flex;align-items:center;justify-content:center}
+.total-row{display:flex;justify-content:space-between;align-items:baseline;padding:14px 0;font-size:16px;font-weight:800}
+label{display:block;font-size:12px;color:var(--ink-2);margin:10px 0 4px}
+input,textarea{width:100%;background:var(--card-2);border:1px solid var(--line);border-radius:6px;padding:9px 10px;font-size:14px}
+.qr-box{background:#fff;border-radius:10px;padding:14px;margin-top:10px;text-align:center}
+.qr-box svg{width:100%;max-width:220px;margin:0 auto}
+.qr-box p{color:#111;font-size:12px;margin-top:8px}
+.lemon-box{margin-top:10px;background:var(--card-2);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px}
+.lemon-box b{display:block;margin-bottom:4px}
+.btn-confirmar{width:100%;height:48px;margin-top:16px;border-radius:10px;background:var(--wa);color:#04170B;font-weight:800;font-size:14.5px}
+.btn-confirmar[disabled]{opacity:.5;pointer-events:none}
+.aviso{font-size:12px;color:var(--ink-2);margin-top:8px;text-align:center}
+
+/* Modal de detalle de producto */
+.detalle-img{max-height:38vh;aspect-ratio:1.6;background:var(--card-2);border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:48px;color:var(--ink-2);opacity:.6}
+.detalle-img img{width:100%;height:100%;object-fit:cover;opacity:1}
+.detalle-cat{font-size:12px;color:var(--ink-2);margin-top:12px}
+.detalle-nombre{font-size:19px;font-weight:800;margin-top:4px}
+.detalle-precio{font-size:22px;font-weight:800;margin-top:8px}
+.detalle-desc{font-size:13.5px;color:var(--ink-2);margin-top:10px;line-height:1.5}
+.detalle-motos{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.detalle-motos span{font-size:11.5px;padding:4px 10px;border-radius:999px;background:var(--card-2);border:1px solid var(--line);color:var(--ink-2)}
+.detalle-acciones{display:flex;gap:8px;margin-top:18px}
+
+/* Agendar cita */
+.btn-cita{height:38px;padding:0 16px;border-radius:8px;background:var(--card);border:1px solid var(--line);font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;flex:none;margin-left:auto}
+.svc-card{width:100%;display:flex;align-items:center;gap:12px;padding:12px;margin-top:8px;border-radius:10px;background:var(--card-2);border:1px solid var(--line);text-align:left;transition:border-color .15s,background .15s}
+.svc-card.on{border-color:var(--red);background:rgba(217,30,24,.1)}
+.svc-card b{display:block;font-size:13.5px}
+.svc-card small{color:var(--ink-2);font-size:11.5px}
+.svc-card .price{margin-left:auto;font-weight:800;font-size:14px;flex:none}
+.cita-lbl{font-size:12px;color:var(--ink-2);margin:16px 0 8px}
+.dias-cita,.horas-cita{display:flex;flex-wrap:wrap;gap:8px}
+.dias-cita button,.horas-cita button{height:40px;padding:0 12px;border-radius:8px;background:var(--card-2);border:1px solid var(--line);font-size:13px;font-weight:600}
+.dias-cita button.on,.horas-cita button.on{background:var(--red);border-color:var(--red);color:#fff}
+.cita-resumen{display:flex;justify-content:space-between;align-items:baseline;margin-top:16px;padding:12px 0;border-top:1px solid var(--line);font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap hdr-in">
+    <img src="assets/logo-gb-marca.png" alt="GB">
+    <div><b>GB Taller y Venta de Repuestos</b><small>Repuestos y accesorios originales · Lima</small></div>
+    <button class="btn-cita" id="btnAbrirCita"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Agendar cita</span></button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <h1>Catálogo de repuestos y accesorios</h1>
+    <p class="contador" id="contador"></p>
+  </div>
+
+  <div class="buscador">
+    <span id="iconoBuscar"></span>
+    <input id="buscar" placeholder="¿Qué necesitas?" aria-label="Buscar producto">
+  </div>
+
+  <div class="filtros" id="filtroMoto"></div>
+  <div class="filtros" id="filtroCat"></div>
+
+  <div class="grid" id="grid"><div class="vacio">Cargando catálogo…</div></div>
+</div>
+
+<footer>GB Taller y Venta de Repuestos · WhatsApp +51 960 628 745</footer>
+
+<div class="barra-carrito hidden" id="barraCarrito">
+  <div><b id="barraTexto">0 productos</b><small id="barraTotal">S/ 0.00</small></div>
+  <button id="btnVerPedido">Ver pedido</button>
+</div>
+
+<div class="overlay hidden" id="overlayCheckout">
+  <div class="modal">
+    <div class="modal-hdr"><b>Tu pedido</b><button id="btnCerrarModal" aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div id="listaCarrito"></div>
+    <div class="total-row"><span>Total</span><span id="modalTotal">S/ 0.00</span></div>
+
+    <label>Tu nombre</label>
+    <input id="c-nombre" placeholder="Nombre y apellido">
+    <label>Tu WhatsApp / celular</label>
+    <input id="c-telefono" placeholder="9XXXXXXXX">
+
+    <div id="zonaQr"></div>
+
+    <button class="btn-confirmar" id="btnConfirmar" disabled>Ya pagué, enviar pedido por WhatsApp</button>
+    <p class="aviso">Al confirmar, el taller recibe tu pedido como <b>Pendiente</b> y verifica el pago antes de alistarlo.</p>
+  </div>
+</div>
+
+<div class="overlay hidden" id="overlayDetalle">
+  <div class="modal">
+    <div class="modal-hdr"><b>Detalle del producto</b><button id="btnCerrarDetalle" aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div id="detalleBody"></div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="overlayCita">
+  <div class="modal">
+    <div class="modal-hdr"><b>Agendar cita en el taller</b><button id="btnCerrarCita" aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+
+    <p class="cita-lbl" style="margin-top:0">Servicio</p>
+    <div id="citaServicios"></div>
+
+    <p class="cita-lbl">Fecha</p>
+    <div class="dias-cita" id="citaDias"></div>
+
+    <p class="cita-lbl">Hora</p>
+    <div class="horas-cita" id="citaHoras"></div>
+
+    <label>Tu nombre</label>
+    <input id="ag-nombre" placeholder="Nombre y apellido">
+    <label>Tu WhatsApp / celular</label>
+    <input id="ag-telefono" placeholder="9XXXXXXXX">
+
+    <div class="cita-resumen"><span id="citaResumenTxt">Elige servicio, fecha y hora</span><b id="citaResumenPrecio"></b></div>
+
+    <button class="btn-confirmar" id="btnConfirmarCita" disabled>Confirmar cita por WhatsApp</button>
+    <p class="aviso">El taller confirma tu horario por WhatsApp antes de tu llegada.</p>
+  </div>
+</div>
+
+<script type="module">
+import { watchInventario, watchConfigPago, crearPedido, crearCita } from './firebase.js?v=2';
+import { injectEmvcoAmount, buildQrSvgFromText } from './pago.js';
+
+const WHATSAPP_NUM = '51960628745';
+const CATEGORIAS = ['Frenos', 'Transmisión', 'Motor', 'Eléctrico', 'Suspensión', 'Accesorios'];
+const MOTOS = ['Honda MSX 125', 'Yamaha NMAX 155', 'Pulsar NS 200', 'Honda XR 190L', 'KTM Duke 200'];
+const CARRITO_KEY = 'gb_carrito_v1';
+
+const ICONO_BUSCAR = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>';
+const ICONO_WA = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.4A10 10 0 1 0 12 2Zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 20Zm4.4-5.9c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.6.1-.2.2-.6.8-.8 1-.1.2-.3.2-.5.1-1.4-.6-2.3-1.1-3.2-2.6-.2-.4.2-.4.6-1.2.1-.1 0-.3 0-.4s-.6-1.6-.9-2.1c-.2-.5-.5-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2.1 3.1 5 4.4.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1-.1-.1-.3-.2-.5-.3Z"/></svg>';
+const ICONO_LLAVE = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4l-6 6V20h2.3l6-6a4 4 0 0 0 5.4-5.4Z"/><circle cx="16.5" cy="7.5" r=".5"/></svg>';
+const ICONO_CERRAR = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+const ICONO_MAS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+const ICONO_MENOS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>';
+
+let items = [];
+let configPago = {};
+let motoActiva = 'Todas';
+let catActiva = 'Todas';
+let texto = '';
+let carrito = cargarCarrito(); // { [productoId]: cantidad }
+
+document.getElementById('iconoBuscar').innerHTML = ICONO_BUSCAR;
+
+document.getElementById('filtroMoto').innerHTML =
+  ['Todas', ...MOTOS].map(m => `<button class="chip${m === motoActiva ? ' on' : ''}" data-moto="${m}">${m}</button>`).join('');
+document.getElementById('filtroCat').innerHTML =
+  ['Todas', ...CATEGORIAS].map(c => `<button class="chip${c === catActiva ? ' on' : ''}" data-cat="${c}">${c}</button>`).join('');
+
+document.getElementById('filtroMoto').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-moto]'); if (!b) return;
+  motoActiva = b.dataset.moto; marcarActivo('filtroMoto', 'moto', motoActiva); render();
+});
+document.getElementById('filtroCat').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-cat]'); if (!b) return;
+  catActiva = b.dataset.cat; marcarActivo('filtroCat', 'cat', catActiva); render();
+});
+document.getElementById('buscar').addEventListener('input', (e) => { texto = e.target.value.toLowerCase(); render(); });
+
+function marcarActivo(contId, attr, valor){
+  document.querySelectorAll(`#${contId} .chip`).forEach(c => c.classList.toggle('on', c.dataset[attr] === valor));
+}
+
+function linkWhatsapp(p){
+  const msg = `Hola, quisiera consultar por: ${p.nombre}${p.sku ? ' (SKU ' + p.sku + ')' : ''}. ¿Está disponible?`;
+  return `https://wa.me/${WHATSAPP_NUM}?text=${encodeURIComponent(msg)}`;
+}
+
+function render(){
+  const visibles = items.filter(p => {
+    if (p.activo === false) return false;
+    if (motoActiva !== 'Todas' && !(p.motos || []).includes(motoActiva)) return false;
+    if (catActiva !== 'Todas' && p.categoria !== catActiva) return false;
+    if (texto && !`${p.nombre} ${p.sku} ${p.categoria}`.toLowerCase().includes(texto)) return false;
+    return true;
+  });
+  const grid = document.getElementById('grid');
+  const totalActivos = items.filter(p => p.activo !== false).length;
+  document.getElementById('contador').textContent =
+    totalActivos ? `Mostrando ${visibles.length} de ${totalActivos} productos` : '';
+  if (!visibles.length) {
+    grid.innerHTML = '<div class="vacio">🔎 No hay repuestos que coincidan con tu búsqueda.</div>';
+    return;
+  }
+  grid.innerHTML = visibles.map(p => {
+    const sinStock = (p.stock ?? 0) <= 0;
+    const enCarrito = carrito[p.id] || 0;
+    const acciones = sinStock
+      ? `<button class="btn-agregar" disabled>Sin stock</button>`
+      : enCarrito
+        ? `<div class="stepper-card"><button data-menos="${p.id}" aria-label="Quitar uno">${ICONO_MENOS}</button><span>${enCarrito}</span><button data-mas="${p.id}" aria-label="Agregar uno">${ICONO_MAS}</button></div>`
+        : `<button class="btn-agregar" data-add="${p.id}">Agregar</button>`;
+    return `
+    <div class="card" data-ver="${p.id}">
+      <div class="ph${p.foto ? '' : ' sin-foto'}">${p.foto ? `<img src="${p.foto}" alt="${p.nombre}" loading="lazy">` : ICONO_LLAVE}</div>
+      <div class="card-body">
+        <span class="cat-tag">${p.categoria || ''}</span>
+        <b>${p.nombre || ''}</b>
+        <span class="stock ${sinStock ? 'no' : 'ok'}">${sinStock ? 'Sin stock' : `Stock: ${p.stock}`}</span>
+        <span class="precio">S/ ${(p.precio ?? 0).toFixed(2)}</span>
+        <div class="acciones-card">
+          <a class="btn-wa-mini" ${sinStock ? 'disabled' : ''} href="${linkWhatsapp(p)}" target="_blank" rel="noopener" aria-label="Consultar ${p.nombre} por WhatsApp">${ICONO_WA}</a>
+          ${acciones}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+document.getElementById('grid').addEventListener('click', (e) => {
+  const add = e.target.closest('[data-add]');
+  const mas = e.target.closest('[data-mas]');
+  const menos = e.target.closest('[data-menos]');
+  if (add) { agregarAlCarrito(add.dataset.add); return; }
+  if (mas) { cambiarCantidad(mas.dataset.mas, 1); render(); return; }
+  if (menos) { cambiarCantidad(menos.dataset.menos, -1); render(); return; }
+  if (e.target.closest('.acciones-card')) return;
+  const card = e.target.closest('[data-ver]');
+  if (card) abrirDetalle(card.dataset.ver);
+});
+
+// ---- Detalle de producto ----
+function abrirDetalle(id){
+  const p = items.find(x => x.id === id);
+  if (!p) return;
+  const sinStock = (p.stock ?? 0) <= 0;
+  document.getElementById('detalleBody').innerHTML = `
+    <div class="detalle-img">${p.foto ? `<img src="${p.foto}" alt="${p.nombre}" loading="lazy">` : ICONO_LLAVE}</div>
+    <div class="detalle-cat">${p.categoria || ''}${p.sku ? ' · SKU ' + p.sku : ''}</div>
+    <div class="detalle-nombre">${p.nombre || ''}</div>
+    <span class="stock ${sinStock ? 'no' : 'ok'}">${sinStock ? 'Sin stock' : `Stock: ${p.stock}`}</span>
+    <div class="detalle-precio">S/ ${(p.precio ?? 0).toFixed(2)}</div>
+    ${p.descripcion ? `<p class="detalle-desc">${p.descripcion}</p>` : ''}
+    ${(p.motos || []).length ? `<div class="detalle-motos">${p.motos.map(m => `<span>${m}</span>`).join('')}</div>` : ''}
+    <div class="detalle-acciones">
+      <a class="btn-wa-mini" ${sinStock ? 'disabled' : ''} href="${linkWhatsapp(p)}" target="_blank" rel="noopener" aria-label="Consultar ${p.nombre} por WhatsApp">${ICONO_WA}</a>
+      <button class="btn-agregar" ${sinStock ? 'disabled' : ''} data-add-detalle="${p.id}">${sinStock ? 'Sin stock' : 'Agregar al pedido'}</button>
+    </div>`;
+  document.getElementById('overlayDetalle').classList.remove('hidden');
+}
+document.getElementById('btnCerrarDetalle').onclick = () => document.getElementById('overlayDetalle').classList.add('hidden');
+document.getElementById('overlayDetalle').addEventListener('click', (e) => { if (e.target.id === 'overlayDetalle') e.currentTarget.classList.add('hidden'); });
+document.getElementById('detalleBody').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-add-detalle]'); if (!b) return;
+  agregarAlCarrito(b.dataset.addDetalle);
+  document.getElementById('overlayDetalle').classList.add('hidden');
+});
+
+// ---- Carrito (localStorage, por dispositivo) ----
+function cargarCarrito(){
+  try { return JSON.parse(localStorage.getItem(CARRITO_KEY)) || {}; } catch { return {}; }
+}
+function guardarCarrito(){
+  localStorage.setItem(CARRITO_KEY, JSON.stringify(carrito));
+  renderBarra();
+}
+function agregarAlCarrito(id){
+  carrito[id] = (carrito[id] || 0) + 1;
+  guardarCarrito();
+  render();
+}
+function cambiarCantidad(id, delta){
+  const n = (carrito[id] || 0) + delta;
+  if (n <= 0) delete carrito[id]; else carrito[id] = n;
+  guardarCarrito();
+  renderModal();
+}
+
+function itemsCarrito(){
+  return Object.entries(carrito)
+    .map(([id, cantidad]) => ({ producto: items.find(p => p.id === id), cantidad }))
+    .filter(x => x.producto);
+}
+function totalCarrito(){
+  return itemsCarrito().reduce((s, x) => s + (x.producto.precio || 0) * x.cantidad, 0);
+}
+
+function renderBarra(){
+  const lista = itemsCarrito();
+  const barra = document.getElementById('barraCarrito');
+  if (!lista.length) { barra.classList.add('hidden'); return; }
+  barra.classList.remove('hidden');
+  const cant = lista.reduce((s, x) => s + x.cantidad, 0);
+  document.getElementById('barraTexto').textContent = `${cant} producto${cant === 1 ? '' : 's'}`;
+  document.getElementById('barraTotal').textContent = 'S/ ' + totalCarrito().toFixed(2);
+}
+
+document.getElementById('btnVerPedido').onclick = () => { renderModal(); abrirModal(); };
+document.getElementById('btnCerrarModal').onclick = cerrarModal;
+document.getElementById('overlayCheckout').addEventListener('click', (e) => { if (e.target.id === 'overlayCheckout') cerrarModal(); });
+function abrirModal(){ document.getElementById('overlayCheckout').classList.remove('hidden'); }
+function cerrarModal(){ document.getElementById('overlayCheckout').classList.add('hidden'); }
+
+function renderModal(){
+  const lista = itemsCarrito();
+  document.getElementById('listaCarrito').innerHTML = lista.map(({ producto: p, cantidad }) => `
+    <div class="item-carrito">
+      <img src="${p.foto || ''}" alt="" loading="lazy">
+      <div class="info"><b>${p.nombre}</b><small>S/ ${(p.precio || 0).toFixed(2)} c/u</small></div>
+      <div class="qty-ctrl">
+        <button data-menos="${p.id}" aria-label="Quitar uno de ${p.nombre}">${ICONO_MENOS}</button>
+        <span>${cantidad}</span>
+        <button data-mas="${p.id}" aria-label="Agregar uno de ${p.nombre}">${ICONO_MAS}</button>
+      </div>
+    </div>`).join('') || '<p class="aviso">Tu pedido está vacío.</p>';
+  document.getElementById('modalTotal').textContent = 'S/ ' + totalCarrito().toFixed(2);
+  renderZonaQr();
+  validarConfirmar();
+}
+document.getElementById('listaCarrito').addEventListener('click', (e) => {
+  const mas = e.target.closest('[data-mas]'); const menos = e.target.closest('[data-menos]');
+  if (mas) cambiarCantidad(mas.dataset.mas, 1);
+  if (menos) cambiarCantidad(menos.dataset.menos, -1);
+});
+
+function renderZonaQr(){
+  const total = totalCarrito();
+  const zona = document.getElementById('zonaQr');
+  const partes = [];
+  if (configPago.emvcoBase) {
+    const trama = injectEmvcoAmount(configPago.emvcoBase, total);
+    const svg = trama ? buildQrSvgFromText(trama) : '';
+    if (svg) {
+      partes.push(`<div class="qr-box">${svg}<p>Escanea con Yape o Plin · Monto exacto: <b>S/ ${total.toFixed(2)}</b></p></div>`);
+    }
+  }
+  if (configPago.yapeNumero) {
+    partes.push(`<div class="lemon-box"><b>Yape</b>Número: ${configPago.yapeNumero} · Monto: S/ ${total.toFixed(2)}</div>`);
+  }
+  zona.innerHTML = partes.join('') || '<p class="aviso">El taller aún no configuró un QR de pago. Coordina el pago por WhatsApp al confirmar.</p>';
+}
+
+document.getElementById('c-nombre').addEventListener('input', validarConfirmar);
+document.getElementById('c-telefono').addEventListener('input', validarConfirmar);
+function validarConfirmar(){
+  const ok = itemsCarrito().length > 0 &&
+             document.getElementById('c-nombre').value.trim().length > 1 &&
+             document.getElementById('c-telefono').value.trim().length >= 6;
+  document.getElementById('btnConfirmar').disabled = !ok;
+}
+
+document.getElementById('btnConfirmar').addEventListener('click', async () => {
+  const lista = itemsCarrito();
+  const total = totalCarrito();
+  const nombre = document.getElementById('c-nombre').value.trim();
+  const telefono = document.getElementById('c-telefono').value.trim();
+  const pedido = {
+    items: lista.map(({ producto, cantidad }) => ({
+      productoId: producto.id, nombre: producto.nombre, precio: producto.precio, cantidad,
+    })),
+    total,
+    cliente: nombre,
+    telefono,
+    metodoPago: configPago.emvcoBase ? 'Yape/Plin QR' : (configPago.yapeNumero ? 'Yape' : 'Por coordinar'),
+  };
+  const boton = document.getElementById('btnConfirmar');
+  boton.disabled = true; boton.textContent = 'Enviando…';
+  try {
+    await crearPedido(pedido);
+    const resumen = lista.map(({ producto, cantidad }) => `${cantidad}× ${producto.nombre}`).join('\n');
+    const msg = `Hola, acabo de pagar mi pedido:\n${resumen}\nTotal: S/ ${total.toFixed(2)}\nNombre: ${nombre}`;
+    window.open(`https://wa.me/${WHATSAPP_NUM}?text=${encodeURIComponent(msg)}`, '_blank');
+    carrito = {}; guardarCarrito(); cerrarModal();
+  } catch (err) {
+    alert('No se pudo enviar el pedido: ' + err.message);
+  } finally {
+    boton.textContent = 'Ya pagué, enviar pedido por WhatsApp';
+    validarConfirmar();
+  }
+});
+
+// ---- Agendar cita ----
+const SERVICIOS = [
+  { nombre: 'Mantenimiento general', precio: 120, detalle: '2 horas · Revisión de 25 puntos' },
+  { nombre: 'Cambio de Kit de Arrastre / Faja CVT', precio: 40, detalle: '45 min · Ajuste y calibración' },
+  { nombre: 'Servicio de Frenos', precio: 35, detalle: '40 min · Pastillas y purgado' },
+];
+const HORAS = ['9:00 am', '11:00 am', '2:00 pm', '3:00 pm', '4:00 pm', '6:00 pm'];
+const DIAS_SEMANA = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+
+function proximosDias(n){
+  const dias = [];
+  const d = new Date();
+  while (dias.length < n) {
+    d.setDate(d.getDate() + 1);
+    if (d.getDay() === 0) continue; // taller cerrado domingo
+    dias.push({
+      label: `${DIAS_SEMANA[d.getDay()]} ${d.getDate()}`,
+      texto: `${DIAS_SEMANA[d.getDay()]} ${d.getDate()} ${MESES[d.getMonth()]}`,
+    });
+  }
+  return dias;
+}
+
+let citaServicio = null, citaDia = null, citaHora = null;
+
+function abrirCita(){
+  citaServicio = SERVICIOS[0]; citaDia = null; citaHora = null;
+  document.getElementById('citaServicios').innerHTML = SERVICIOS.map((s, i) => `
+    <button type="button" class="svc-card${i === 0 ? ' on' : ''}" data-svc="${i}">
+      <div><b>${s.nombre}</b><small>${s.detalle}</small></div>
+      <span class="price">S/ ${s.precio}</span>
+    </button>`).join('');
+  const dias = proximosDias(6);
+  document.getElementById('citaDias').innerHTML = dias.map((d, i) => `
+    <button type="button" data-dia="${i}">${d.label}</button>`).join('');
+  document.getElementById('citaHoras').innerHTML = HORAS.map((h, i) => `
+    <button type="button" data-hora="${i}">${h}</button>`).join('');
+  window.__citaDias = dias;
+  document.getElementById('ag-nombre').value = '';
+  document.getElementById('ag-telefono').value = '';
+  actualizarResumenCita();
+  document.getElementById('overlayCita').classList.remove('hidden');
+}
+document.getElementById('btnAbrirCita').onclick = abrirCita;
+document.getElementById('btnCerrarCita').onclick = () => document.getElementById('overlayCita').classList.add('hidden');
+document.getElementById('overlayCita').addEventListener('click', (e) => { if (e.target.id === 'overlayCita') e.currentTarget.classList.add('hidden'); });
+
+document.getElementById('citaServicios').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-svc]'); if (!b) return;
+  citaServicio = SERVICIOS[+b.dataset.svc];
+  document.querySelectorAll('#citaServicios .svc-card').forEach(c => c.classList.toggle('on', c === b));
+  actualizarResumenCita();
+});
+document.getElementById('citaDias').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-dia]'); if (!b) return;
+  citaDia = window.__citaDias[+b.dataset.dia];
+  document.querySelectorAll('#citaDias button').forEach(c => c.classList.toggle('on', c === b));
+  actualizarResumenCita();
+});
+document.getElementById('citaHoras').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-hora]'); if (!b) return;
+  citaHora = HORAS[+b.dataset.hora];
+  document.querySelectorAll('#citaHoras button').forEach(c => c.classList.toggle('on', c === b));
+  actualizarResumenCita();
+});
+document.getElementById('ag-nombre').addEventListener('input', actualizarResumenCita);
+document.getElementById('ag-telefono').addEventListener('input', actualizarResumenCita);
+
+function actualizarResumenCita(){
+  const boton = document.getElementById('btnConfirmarCita');
+  if (citaDia && citaHora) {
+    document.getElementById('citaResumenTxt').textContent = `${citaDia.texto} · ${citaHora}`;
+  } else {
+    document.getElementById('citaResumenTxt').textContent = 'Elige servicio, fecha y hora';
+  }
+  document.getElementById('citaResumenPrecio').textContent = citaServicio ? `S/ ${citaServicio.precio}` : '';
+  const nombre = document.getElementById('ag-nombre').value.trim();
+  const telefono = document.getElementById('ag-telefono').value.trim();
+  boton.disabled = !(citaServicio && citaDia && citaHora && nombre.length > 1 && telefono.length >= 6);
+}
+
+document.getElementById('btnConfirmarCita').addEventListener('click', async () => {
+  const nombre = document.getElementById('ag-nombre').value.trim();
+  const telefono = document.getElementById('ag-telefono').value.trim();
+  const cita = {
+    servicio: citaServicio.nombre,
+    precio: citaServicio.precio,
+    fecha: citaDia.texto,
+    hora: citaHora,
+    cliente: nombre,
+    telefono,
+  };
+  const boton = document.getElementById('btnConfirmarCita');
+  boton.disabled = true; boton.textContent = 'Enviando…';
+  try {
+    await crearCita(cita);
+    const msg = `Hola, quisiera agendar una cita:\nServicio: ${cita.servicio}\nFecha: ${cita.fecha} · ${cita.hora}\nPrecio referencial: S/ ${cita.precio}\nNombre: ${nombre}`;
+    window.open(`https://wa.me/${WHATSAPP_NUM}?text=${encodeURIComponent(msg)}`, '_blank');
+    document.getElementById('overlayCita').classList.add('hidden');
+  } catch (err) {
+    alert('No se pudo agendar la cita: ' + err.message);
+  } finally {
+    boton.textContent = 'Confirmar cita por WhatsApp';
+    actualizarResumenCita();
+  }
+});
+
+watchInventario((data) => { items = data; render(); renderBarra(); });
+watchConfigPago((cfg) => { configPago = cfg; if (!document.getElementById('overlayCheckout').classList.contains('hidden')) renderZonaQr(); });
+renderBarra();
+</script>
+</body>
+</html>

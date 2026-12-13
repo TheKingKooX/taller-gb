@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel del Taller · GB</title>
+<script src="assets/jsQR.min.js"></script>
+<style>
+:root{
+  --bg:#0A0B0D; --card:#141619; --card-2:#1B1E23; --line:rgba(255,255,255,.08);
+  --ink:#F5F5F7; --ink-2:#8E94A0; --red:#D91E18; --ok:#34D399;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,sans-serif;min-height:100vh}
+a,button,input,select,textarea{color:inherit;font:inherit}
+button{cursor:pointer;border:0;background:none}
+.wrap{max-width:960px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);margin-bottom:20px}
+header b{font-size:18px}
+.btn{height:40px;padding:0 16px;border-radius:8px;font-weight:600;font-size:13.5px}
+.btn.primary{background:var(--red);color:#fff}
+.btn.ghost{background:var(--card-2);border:1px solid var(--line)}
+#loginGate{display:flex;flex-direction:column;align-items:center;gap:16px;padding:80px 20px;text-align:center}
+#loginGate p{color:var(--ink-2);max-width:40ch}
+.hidden{display:none !important}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.grid2{grid-template-columns:1fr}}
+label{display:block;font-size:12px;color:var(--ink-2);margin:8px 0 4px}
+input,select,textarea{width:100%;background:var(--card-2);border:1px solid var(--line);border-radius:6px;padding:9px 10px;font-size:14px}
+textarea{resize:vertical;min-height:60px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chip{padding:6px 10px;border-radius:999px;background:var(--card-2);border:1px solid var(--line);font-size:12.5px;color:var(--ink-2)}
+.chip.on{background:var(--red);color:#fff;border-color:var(--red)}
+.form-actions{display:flex;gap:10px;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--ink-2);font-weight:600;font-size:12px;text-transform:uppercase}
+td img{width:40px;height:40px;object-fit:cover;border-radius:6px;background:var(--card-2)}
+.row-actions{display:flex;gap:8px}
+.row-actions button{font-size:12.5px;color:var(--ink-2)}
+.row-actions button:hover{color:var(--ink)}
+.stock-0{color:#F87171}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--card-2);border:1px solid var(--line);padding:10px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:99}
+.toast.show{opacity:1}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:20px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.tab-btn{height:36px;padding:0 14px;border-radius:8px;background:transparent;color:var(--ink-2);font-size:13.5px;font-weight:600}
+.tab-btn.on{background:var(--red);color:#fff}
+.btn.ok{background:var(--ok);color:#06241A}
+</style>
+</head>
+<body>
+<div id="loginGate" class="wrap">
+  <b style="font-size:22px">Panel del Taller GB</b>
+  <p>Inicia sesión con la cuenta de Google autorizada para administrar el inventario.</p>
+  <button class="btn primary" id="btnLogin">Entrar con Google</button>
+  <p id="loginMsg" class="hidden" style="color:#F87171"></p>
+</div>
+
+<div id="panel" class="wrap hidden">
+  <header>
+    <b>🔧 Panel del Taller</b>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn ghost" id="btnDispositivo" style="font-size:12.5px" title="Nombre con el que se identifican los cambios hechos desde este dispositivo"></button>
+      <button class="btn ghost" id="btnLogout">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn on" data-tab="inventario">📦 Inventario</button>
+    <button class="tab-btn" data-tab="pedidos">🧾 Confirmar pagos</button>
+    <button class="tab-btn" data-tab="ventas">💰 Productos vendidos</button>
+    <button class="tab-btn" data-tab="citas">📅 Citas</button>
+    <button class="tab-btn" data-tab="pago">💳 Config. de pago</button>
+  </div>
+
+  <div class="tab-panel" id="panel-inventario">
+  <button class="btn primary" id="btnNuevoProducto" style="margin-bottom:16px">➕ Agregar producto</button>
+
+  <form id="formProducto" class="card hidden">
+    <input type="hidden" id="f-id">
+    <div class="grid2">
+      <div>
+        <label>Nombre del producto</label>
+        <input id="f-nombre" required placeholder="Ej. Pastillas de freno delanteras">
+      </div>
+      <div>
+        <label>SKU (código, opcional)</label>
+        <input id="f-sku" placeholder="Ej. FRN-204">
+      </div>
+    </div>
+    <div class="grid2">
+      <div>
+        <label>Categoría</label>
+        <select id="f-categoria" required>
+          <option value="Frenos">Frenos</option>
+          <option value="Transmisión">Transmisión / CVT</option>
+          <option value="Motor">Motor</option>
+          <option value="Eléctrico">Eléctrico / Luces</option>
+          <option value="Suspensión">Suspensión y Llantas</option>
+          <option value="Accesorios">Accesorios</option>
+        </select>
+      </div>
+      <div>
+        <label>Foto</label>
+        <input id="f-foto" placeholder="assets/productos/disco-freno.jpg o https://…">
+        <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
+          <input type="file" id="f-foto-archivo" accept="image/*" style="width:auto">
+          <img id="f-foto-preview" class="hidden" style="width:40px;height:40px;object-fit:cover;border-radius:6px">
+          <small id="f-foto-estado" style="color:var(--ink-2)"></small>
+        </div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div>
+        <label>Precio (S/)</label>
+        <input id="f-precio" type="number" min="0" step="0.5" required>
+      </div>
+      <div>
+        <label>Stock disponible</label>
+        <input id="f-stock" type="number" min="0" step="1" required>
+      </div>
+    </div>
+    <label>Compatible con (clic para marcar)</label>
+    <div class="chips" id="f-motos">
+      <button type="button" class="chip" data-moto="Honda MSX 125">Honda MSX 125</button>
+      <button type="button" class="chip" data-moto="Yamaha NMAX 155">Yamaha NMAX 155</button>
+      <button type="button" class="chip" data-moto="Pulsar NS 200">Pulsar NS 200</button>
+      <button type="button" class="chip" data-moto="Honda XR 190L">Honda XR 190L</button>
+      <button type="button" class="chip" data-moto="KTM Duke 200">KTM Duke 200</button>
+    </div>
+    <label>Descripción (opcional)</label>
+    <textarea id="f-descripcion" placeholder="Detalles, marca, garantía…"></textarea>
+    <div class="form-actions">
+      <button type="submit" class="btn primary" id="btnGuardar">Guardar producto</button>
+      <button type="button" class="btn ghost hidden" id="btnCancelar">Cancelar edición</button>
+    </div>
+  </form>
+
+  <div class="card">
+    <table>
+      <thead><tr><th>Foto</th><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th></th></tr></thead>
+      <tbody id="tbodyInventario"><tr><td colspan="6" style="color:var(--ink-2)">Cargando inventario…</td></tr></tbody>
+    </table>
+  </div>
+  </div>
+
+  <div class="tab-panel hidden" id="panel-pedidos">
+  <p style="color:var(--ink-2);font-size:13px;margin-bottom:12px">Pedidos pendientes de pago. Al confirmar el pago, el stock de cada producto se descuenta automáticamente.</p>
+  <div class="card">
+    <table>
+      <thead><tr><th>Cliente</th><th>Pedido</th><th>Total</th><th>Estado</th><th></th></tr></thead>
+      <tbody id="tbodyPedidos"><tr><td colspan="5" style="color:var(--ink-2)">Cargando pedidos…</td></tr></tbody>
+    </table>
+  </div>
+  </div>
+
+  <div class="tab-panel hidden" id="panel-ventas">
+  <div class="card">
+    <table>
+      <thead><tr><th>Producto</th><th>Unidades vendidas</th><th>Total generado</th></tr></thead>
+      <tbody id="tbodyVentas"><tr><td colspan="3" style="color:var(--ink-2)">Cargando ventas…</td></tr></tbody>
+    </table>
+  </div>
+  </div>
+
+  <div class="tab-panel hidden" id="panel-citas">
+  <div class="card">
+    <table>
+      <thead><tr><th>Cliente</th><th>Servicio</th><th>Fecha / hora</th><th>Estado</th><th></th></tr></thead>
+      <tbody id="tbodyCitas"><tr><td colspan="5" style="color:var(--ink-2)">Cargando citas…</td></tr></tbody>
+    </table>
+  </div>
+  </div>
+
+  <div class="tab-panel hidden" id="panel-pago">
+  <form id="formPago" class="card">
+    <p style="color:var(--ink-2);font-size:13px;margin-bottom:10px">
+      Pega la trama de tu "Mi QR" de Yape (empieza con <code>000201</code>) o sube una foto/captura de ese QR y la leo automáticamente.
+      Con esto, cada pedido genera un QR nuevo con el monto exacto ya puesto.
+    </p>
+    <label>Trama EMVCo (000201…)</label>
+    <textarea id="p-emvco" placeholder="000201010211..."></textarea>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
+      <input type="file" id="p-emvco-archivo" accept="image/*" style="width:auto">
+      <small id="p-emvco-estado" style="color:var(--ink-2)"></small>
+    </div>
+    <div class="grid2" style="margin-top:14px">
+      <div>
+        <label>Yape — número de respaldo</label>
+        <input id="p-yape-numero" placeholder="970357832">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn primary">Guardar configuración de pago</button>
+    </div>
+  </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import {
+  auth, isAdmin, watchAuth, loginGoogle, logout,
+  watchInventario, guardarProducto, eliminarProducto,
+  watchConfigPago, guardarConfigPago,
+  watchPedidos, actualizarEstadoPedido, eliminarPedido, confirmarPagoPedido,
+  watchCitas, actualizarEstadoCita, eliminarCita,
+} from './firebase.js?v=4';
+import { leerEmvcoDeImagen } from './pago.js';
+
+const loginGate = document.getElementById('loginGate');
+const panel = document.getElementById('panel');
+const loginMsg = document.getElementById('loginMsg');
+let currentItems = [];
+let motosSeleccionadas = new Set();
+
+// ---- Nombre del dispositivo (para saber desde dónde se hizo cada cambio) ----
+const DISPOSITIVO_KEY = 'gb_dispositivo';
+function obtenerDispositivo(){
+  return localStorage.getItem(DISPOSITIVO_KEY) || '';
+}
+function pedirNombreDispositivo(){
+  const actual = obtenerDispositivo();
+  const nombre = prompt('¿Cómo se llama este dispositivo? (ej. "Mostrador", "Celular Ana")', actual);
+  if (nombre && nombre.trim()) {
+    localStorage.setItem(DISPOSITIVO_KEY, nombre.trim());
+    actualizarBotonDispositivo();
+  }
+}
+function actualizarBotonDispositivo(){
+  document.getElementById('btnDispositivo').textContent = '📱 ' + (obtenerDispositivo() || 'Nombrar dispositivo');
+}
+document.getElementById('btnDispositivo').onclick = pedirNombreDispositivo;
+actualizarBotonDispositivo();
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('on'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+    btn.classList.add('on');
+    document.getElementById('panel-' + btn.dataset.tab).classList.remove('hidden');
+  };
+});
+
+document.getElementById('btnLogin').onclick = () => loginGoogle().catch(showLoginError);
+document.getElementById('btnLogout').onclick = () => logout();
+
+function showLoginError(e){
+  loginMsg.textContent = 'No se pudo iniciar sesión: ' + (e?.message || e);
+  loginMsg.classList.remove('hidden');
+}
+
+watchAuth((user) => {
+  if (isAdmin(user)) {
+    loginGate.classList.add('hidden');
+    panel.classList.remove('hidden');
+    watchInventario(renderTabla);
+    watchConfigPago(cargarFormPago);
+    watchPedidos(renderPedidos);
+    watchCitas(renderCitas);
+    if (!obtenerDispositivo()) pedirNombreDispositivo();
+  } else {
+    panel.classList.add('hidden');
+    loginGate.classList.remove('hidden');
+    if (user) showLoginError(new Error('Esta cuenta de Google no tiene acceso al panel.'));
+  }
+});
+
+// ---- Subir foto desde el dispositivo (se guarda como imagen incrustada) ----
+const fotoInput = document.getElementById('f-foto');
+const fotoArchivo = document.getElementById('f-foto-archivo');
+const fotoPreview = document.getElementById('f-foto-preview');
+const fotoEstado = document.getElementById('f-foto-estado');
+
+function mostrarPreviewFoto(src){
+  if (!src) { fotoPreview.classList.add('hidden'); return; }
+  fotoPreview.src = src;
+  fotoPreview.classList.remove('hidden');
+}
+fotoInput.addEventListener('input', () => mostrarPreviewFoto(fotoInput.value.trim()));
+
+fotoArchivo.addEventListener('change', async () => {
+  const file = fotoArchivo.files[0];
+  if (!file) return;
+  fotoEstado.textContent = 'Procesando imagen…';
+  try {
+    const dataUrl = await comprimirImagen(file);
+    fotoInput.value = dataUrl;
+    mostrarPreviewFoto(dataUrl);
+    fotoEstado.textContent = `Lista (${Math.round(dataUrl.length / 1024)} KB)`;
+  } catch (err) {
+    fotoEstado.textContent = 'No se pudo leer la imagen: ' + err.message;
+  }
+});
+
+// Redimensiona a máx. 800px de lado y comprime en JPEG hasta caber bajo el
+// límite de Firestore para este campo (~700KB, ver firestore.rules).
+function comprimirImagen(file){
+  const LIMITE = 700_000;
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 800;
+      const escala = Math.min(1, max / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * escala);
+      canvas.height = Math.round(img.height * escala);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      let calidad = 0.82;
+      let dataUrl = canvas.toDataURL('image/jpeg', calidad);
+      while (dataUrl.length > LIMITE && calidad > 0.3) {
+        calidad -= 0.12;
+        dataUrl = canvas.toDataURL('image/jpeg', calidad);
+      }
+      if (dataUrl.length > LIMITE) reject(new Error('la foto es demasiado grande incluso comprimida'));
+      else resolve(dataUrl);
+    };
+    img.onerror = () => reject(new Error('archivo no es una imagen válida'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+// ---- Chips de motos compatibles ----
+document.getElementById('f-motos').addEventListener('click', (e) => {
+  const chip = e.target.closest('.chip');
+  if (!chip) return;
+  const moto = chip.dataset.moto;
+  if (motosSeleccionadas.has(moto)) { motosSeleccionadas.delete(moto); chip.classList.remove('on'); }
+  else { motosSeleccionadas.add(moto); chip.classList.add('on'); }
+});
+
+function limpiarFormulario(){
+  document.getElementById('formProducto').reset();
+  document.getElementById('f-id').value = '';
+  motosSeleccionadas = new Set();
+  [...document.querySelectorAll('#f-motos .chip')].forEach(c => c.classList.remove('on'));
+  document.getElementById('btnCancelar').classList.add('hidden');
+  document.getElementById('btnGuardar').textContent = 'Guardar producto';
+  fotoArchivo.value = '';
+  fotoEstado.textContent = '';
+  mostrarPreviewFoto('');
+}
+
+function mostrarFormulario(){
+  document.getElementById('formProducto').classList.remove('hidden');
+  document.getElementById('btnNuevoProducto').classList.add('hidden');
+  document.getElementById('formProducto').scrollIntoView({ behavior: 'smooth' });
+}
+function ocultarFormulario(){
+  limpiarFormulario();
+  document.getElementById('formProducto').classList.add('hidden');
+  document.getElementById('btnNuevoProducto').classList.remove('hidden');
+}
+document.getElementById('btnNuevoProducto').onclick = mostrarFormulario;
+document.getElementById('btnCancelar').onclick = ocultarFormulario;
+
+document.getElementById('formProducto').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const id = document.getElementById('f-id').value || null;
+  const data = {
+    nombre: document.getElementById('f-nombre').value.trim(),
+    sku: document.getElementById('f-sku').value.trim(),
+    categoria: document.getElementById('f-categoria').value,
+    foto: document.getElementById('f-foto').value.trim(),
+    precio: Number(document.getElementById('f-precio').value),
+    stock: Number(document.getElementById('f-stock').value),
+    motos: [...motosSeleccionadas],
+    descripcion: document.getElementById('f-descripcion').value.trim(),
+    activo: true,
+    dispositivo: obtenerDispositivo(),
+  };
+  try {
+    await guardarProducto(id, data);
+    ocultarFormulario();
+    mostrarToast(id ? 'Producto actualizado' : 'Producto agregado');
+  } catch (err) {
+    mostrarToast('Error al guardar: ' + err.message);
+  }
+});
+
+function editarProducto(id){
+  const p = currentItems.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('f-id').value = p.id;
+  document.getElementById('f-nombre').value = p.nombre || '';
+  document.getElementById('f-sku').value = p.sku || '';
+  document.getElementById('f-categoria').value = p.categoria || 'Frenos';
+  document.getElementById('f-foto').value = p.foto || '';
+  fotoArchivo.value = '';
+  fotoEstado.textContent = '';
+  mostrarPreviewFoto(p.foto || '');
+  document.getElementById('f-precio').value = p.precio ?? '';
+  document.getElementById('f-stock').value = p.stock ?? '';
+  document.getElementById('f-descripcion').value = p.descripcion || '';
+  motosSeleccionadas = new Set(p.motos || []);
+  [...document.querySelectorAll('#f-motos .chip')].forEach(c => c.classList.toggle('on', motosSeleccionadas.has(c.dataset.moto)));
+  document.getElementById('btnCancelar').classList.remove('hidden');
+  document.getElementById('btnGuardar').textContent = 'Guardar cambios';
+  mostrarFormulario();
+}
+
+async function borrarProducto(id){
+  if (!confirm('¿Eliminar este producto del inventario?')) return;
+  try { await eliminarProducto(id); mostrarToast('Producto eliminado'); }
+  catch (err) { mostrarToast('Error al eliminar: ' + err.message); }
+}
+
+function renderTabla(items){
+  currentItems = items.sort((a, b) => (a.nombre || '').localeCompare(b.nombre || ''));
+  const tbody = document.getElementById('tbodyInventario');
+  if (!items.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="color:var(--ink-2)">Sin productos aún. Agrega el primero arriba.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = items.map(p => `
+    <tr>
+      <td>${p.foto ? `<img src="${p.foto}" alt="">` : ''}</td>
+      <td>${p.nombre || ''}<br><small style="color:var(--ink-2)">${p.sku || ''}${p.dispositivo ? ` · 📱 ${p.dispositivo}` : ''}</small></td>
+      <td>${p.categoria || ''}</td>
+      <td>S/ ${(p.precio ?? 0).toFixed(2)}</td>
+      <td class="${(p.stock ?? 0) <= 0 ? 'stock-0' : ''}">${p.stock ?? 0}</td>
+      <td class="row-actions">
+        <button onclick="window.__editar('${p.id}')">Editar</button>
+        <button onclick="window.__borrar('${p.id}')">Eliminar</button>
+      </td>
+    </tr>`).join('');
+}
+window.__editar = editarProducto;
+window.__borrar = borrarProducto;
+
+// ---- Configuración de pago ----
+function cargarFormPago(cfg){
+  document.getElementById('p-emvco').value = cfg.emvcoBase || '';
+  document.getElementById('p-yape-numero').value = cfg.yapeNumero || '';
+}
+
+document.getElementById('p-emvco-archivo').addEventListener('change', async () => {
+  const file = document.getElementById('p-emvco-archivo').files[0];
+  if (!file) return;
+  const estado = document.getElementById('p-emvco-estado');
+  estado.textContent = 'Leyendo QR…';
+  try {
+    const trama = await leerEmvcoDeImagen(file);
+    document.getElementById('p-emvco').value = trama;
+    estado.textContent = '✓ QR leído correctamente. Revisa y guarda.';
+  } catch (err) {
+    estado.textContent = 'No se pudo leer: ' + err.message;
+  }
+});
+
+document.getElementById('formPago').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await guardarConfigPago({
+      emvcoBase: document.getElementById('p-emvco').value.trim(),
+      lemonNumero: '',
+      lemonProveedor: '',
+      yapeNumero: document.getElementById('p-yape-numero').value.trim(),
+      dispositivo: obtenerDispositivo(),
+    });
+    mostrarToast('Configuración de pago guardada');
+  } catch (err) {
+    mostrarToast('Error al guardar: ' + err.message);
+  }
+});
+
+// ---- Pedidos ----
+const ESTADOS_PEDIDO_POST_PAGO = ['Pagado', 'Entregado', 'Cancelado'];
+let pedidosActuales = [];
+
+function renderPedidos(pedidos){
+  pedidosActuales = pedidos.sort((a, b) => (b.creadoEn?.toMillis?.() || 0) - (a.creadoEn?.toMillis?.() || 0));
+  const tbody = document.getElementById('tbodyPedidos');
+  if (!pedidos.length) {
+    tbody.innerHTML = '<tr><td colspan="5" style="color:var(--ink-2)">Aún no hay pedidos.</td></tr>';
+  } else {
+    tbody.innerHTML = pedidos.map(p => {
+      const resumen = (p.items || []).map(it => `${it.cantidad}× ${it.nombre}`).join(', ');
+      const accionEstado = p.estado === 'Pendiente'
+        ? `<button class="btn ok" style="height:30px;font-size:12.5px;padding:0 10px" onclick="window.__confirmarPago('${p.id}')">✓ Confirmar pago</button>`
+        : `<select onchange="window.__cambiarEstado('${p.id}', this.value)">${ESTADOS_PEDIDO_POST_PAGO.map(e => `<option value="${e}" ${e === p.estado ? 'selected' : ''}>${e}</option>`).join('')}</select>`;
+      return `
+      <tr>
+        <td>${p.cliente || ''}<br><small style="color:var(--ink-2)">${p.telefono || ''}</small></td>
+        <td>${resumen}</td>
+        <td>S/ ${(p.total ?? 0).toFixed(2)}</td>
+        <td>${accionEstado}${p.dispositivo ? `<br><small style="color:var(--ink-2)">📱 ${p.dispositivo}</small>` : ''}</td>
+        <td class="row-actions"><button onclick="window.__borrarPedido('${p.id}')">Eliminar</button></td>
+      </tr>`;
+    }).join('');
+  }
+  renderVentas(pedidos);
+}
+
+window.__confirmarPago = async (id) => {
+  const pedido = pedidosActuales.find(p => p.id === id);
+  if (!pedido) return;
+  if (!confirm('¿Confirmar el pago de este pedido? Se descontará el stock vendido.')) return;
+  try { await confirmarPagoPedido(pedido, obtenerDispositivo()); mostrarToast('Pago confirmado y stock descontado'); }
+  catch (err) { mostrarToast('Error: ' + err.message); }
+};
+window.__cambiarEstado = async (id, estado) => {
+  try { await actualizarEstadoPedido(id, estado, obtenerDispositivo()); mostrarToast('Pedido actualizado'); }
+  catch (err) { mostrarToast('Error: ' + err.message); }
+};
+window.__borrarPedido = async (id) => {
+  if (!confirm('¿Eliminar este pedido?')) return;
+  try { await eliminarPedido(id); mostrarToast('Pedido eliminado'); }
+  catch (err) { mostrarToast('Error: ' + err.message); }
+};
+
+// ---- Ventas (productos vendidos: pedidos ya pagados) ----
+function renderVentas(pedidos){
+  const tbody = document.getElementById('tbodyVentas');
+  const porProducto = new Map();
+  for (const p of pedidos) {
+    if (p.estado !== 'Pagado' && p.estado !== 'Entregado') continue;
+    for (const it of p.items || []) {
+      const acc = porProducto.get(it.nombre) || { unidades: 0, total: 0 };
+      acc.unidades += it.cantidad;
+      acc.total += it.cantidad * it.precio;
+      porProducto.set(it.nombre, acc);
+    }
+  }
+  if (!porProducto.size) {
+    tbody.innerHTML = '<tr><td colspan="3" style="color:var(--ink-2)">Aún no hay ventas confirmadas.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = [...porProducto.entries()]
+    .sort((a, b) => b[1].unidades - a[1].unidades)
+    .map(([nombre, { unidades, total }]) => `
+    <tr>
+      <td>${nombre}</td>
+      <td>${unidades}</td>
+      <td>S/ ${total.toFixed(2)}</td>
+    </tr>`).join('');
+}
+
+// ---- Citas ----
+const ESTADOS_CITA = ['Pendiente', 'Confirmada', 'Atendida', 'Cancelada'];
+
+function renderCitas(citas){
+  citas = citas.sort((a, b) => (b.creadoEn?.toMillis?.() || 0) - (a.creadoEn?.toMillis?.() || 0));
+  const tbody = document.getElementById('tbodyCitas');
+  if (!citas.length) {
+    tbody.innerHTML = '<tr><td colspan="5" style="color:var(--ink-2)">Aún no hay citas.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = citas.map(c => {
+    const opciones = ESTADOS_CITA.map(e => `<option value="${e}" ${e === c.estado ? 'selected' : ''}>${e}</option>`).join('');
+    return `
+    <tr>
+      <td>${c.cliente || ''}<br><small style="color:var(--ink-2)">${c.telefono || ''}</small></td>
+      <td>${c.servicio || ''}<br><small style="color:var(--ink-2)">S/ ${(c.precio ?? 0).toFixed(2)}</small></td>
+      <td>${c.fecha || ''} · ${c.hora || ''}</td>
+      <td><select onchange="window.__cambiarEstadoCita('${c.id}', this.value)">${opciones}</select>${c.dispositivo ? `<br><small style="color:var(--ink-2)">📱 ${c.dispositivo}</small>` : ''}</td>
+      <td class="row-actions"><button onclick="window.__borrarCita('${c.id}')">Eliminar</button></td>
+    </tr>`;
+  }).join('');
+}
+
+window.__cambiarEstadoCita = async (id, estado) => {
+  try { await actualizarEstadoCita(id, estado, obtenerDispositivo()); mostrarToast('Cita actualizada'); }
+  catch (err) { mostrarToast('Error: ' + err.message); }
+};
+window.__borrarCita = async (id) => {
+  if (!confirm('¿Eliminar esta cita?')) return;
+  try { await eliminarCita(id); mostrarToast('Cita eliminada'); }
+  catch (err) { mostrarToast('Error: ' + err.message); }
+};
+
+let toastTimer;
+function mostrarToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+</script>
+</body>
+</html>
