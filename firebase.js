@@ -114,12 +114,16 @@ export function actualizarEstadoPedido(id, estado, dispositivo) {
 }
 
 // Confirma el pago de un pedido y descuenta el stock vendido de una sola vez.
+// Usa set+merge (no update) en pedido_estado: así se autorepara si el pedido es
+// de antes de que existiera este espejo público (no tendría ese documento aún).
 export function confirmarPagoPedido(pedido, dispositivo) {
   const batch = writeBatch(db);
   batch.update(doc(db, "pedidos", pedido.id), { estado: "Pagado", ...(dispositivo ? { dispositivo } : {}) });
-  batch.update(doc(db, "pedido_estado", pedido.id), {
-    estado: "Pagado", receiptCode: boletaCode(pedido.id), verificadoEn: serverTimestamp(),
-  });
+  batch.set(
+    doc(db, "pedido_estado", pedido.id),
+    datosEstadoPublico(pedido, "Pagado", boletaCode(pedido.id), serverTimestamp()),
+    { merge: true }
+  );
   for (const item of pedido.items || []) {
     batch.update(doc(db, "inventario", item.productoId), { stock: increment(-item.cantidad) });
   }
