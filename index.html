@@ -549,7 +549,9 @@ document.getElementById('lg-telefono').addEventListener('input', async (e) => {
     resetBtn.classList.toggle('hidden', !(cliente.pinSet && cliente.failedAttempts > 4 && !cliente.resetRequested));
   } else {
     nombreBox.classList.remove('hidden');
-    pinBox.classList.add('hidden');
+    pinBox.classList.remove('hidden');
+    pinLabel.textContent = 'Crea un PIN de 4 dígitos';
+    resetBtn.classList.add('hidden');
   }
 });
 
