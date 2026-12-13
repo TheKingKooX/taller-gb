@@ -139,6 +139,16 @@ input,textarea{width:100%;background:var(--card-2);border:1px solid var(--line);
 .estado-pill.Cancelado{background:#3A1414;color:#F87171}
 .btn-boleta{height:34px;padding:0 14px;border-radius:8px;background:var(--red);color:#fff;font-weight:700;font-size:12.5px;margin-top:8px}
 .btn-wa-verificar{display:flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 14px;border-radius:8px;background:var(--wa);color:#06241A;font-weight:700;font-size:12.5px;margin-top:10px}
+
+/* Cuenta de cliente (login previo a comprar) */
+.btn-google{width:100%;height:46px;border-radius:8px;background:#fff;color:#1F1F1F;font-weight:700;font-size:13.5px;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:4px}
+.sep-o{text-align:center;color:var(--ink-2);font-size:12px;margin:14px 0 2px}
+.err-txt{color:#F87171;font-size:12px;margin-top:8px}
+.link-reset{width:100%;margin-top:8px;font-size:12px;color:var(--ink-2);text-decoration:underline;text-align:center}
+.link-reset.hidden{display:none}
+#lgNombreBox.hidden,#lgPinBox.hidden{display:none}
+.cuenta-box{background:var(--card-2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.cuenta-box button{color:var(--ink-2);font-size:12px;text-decoration:underline}
 .boleta{background:var(--card-2);border:1px solid var(--line);border-radius:10px;padding:16px}
 .boleta h3{font-family:var(--font-head);font-size:18px;margin-bottom:2px}
 .boleta .codigo{color:var(--ink-2);font-size:12.5px;margin-bottom:14px}
@@ -194,10 +204,7 @@ input,textarea{width:100%;background:var(--card-2);border:1px solid var(--line);
     <div id="listaCarrito"></div>
     <div class="total-row"><span>Total</span><span id="modalTotal">S/ 0.00</span></div>
 
-    <label>Tu nombre</label>
-    <input id="c-nombre" placeholder="Nombre y apellido">
-    <label>Tu WhatsApp / celular</label>
-    <input id="c-telefono" placeholder="9XXXXXXXX">
+    <div class="cuenta-box"><span id="checkoutCuentaTxt"></span><button type="button" id="btnCambiarCuenta">Cambiar cuenta</button></div>
 
     <div id="zonaQr"></div>
 
@@ -238,6 +245,28 @@ input,textarea{width:100%;background:var(--card-2);border:1px solid var(--line);
   </div>
 </div>
 
+<div class="overlay hidden" id="overlayLogin">
+  <div class="modal">
+    <div class="modal-hdr"><b>Ingresa a tu cuenta</b><button id="btnCerrarLogin" aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <p class="aviso" style="margin-top:0">Necesitas una cuenta para comprar: así no perdemos tus datos y puedes ver el estado de tus pedidos.</p>
+    <button type="button" class="btn-google" id="btnLoginGoogle"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.4 29.3 35 24 35c-6.1 0-11-4.9-11-11s4.9-11 11-11c2.8 0 5.3 1 7.3 2.7l5.7-5.7C33.6 6.5 29.1 4.5 24 4.5 13.2 4.5 4.5 13.2 4.5 24S13.2 43.5 24 43.5 43.5 34.8 43.5 24c0-1.2-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.5 15.9 18.9 13 24 13c2.8 0 5.3 1 7.3 2.7l5.7-5.7C33.6 6.5 29.1 4.5 24 4.5c-7.7 0-14.3 4.4-17.7 10.2z"/><path fill="#4CAF50" d="M24 43.5c5 0 9.5-1.9 12.9-5.1l-6-5c-1.9 1.5-4.3 2.4-7 2.4-5.3 0-9.7-3.6-11.3-8.4l-6.4 5C8.6 38.9 15.7 43.5 24 43.5z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6 5C40.8 35.5 43.5 29.9 43.5 24c0-1.2-.1-2.4-.4-3.5z"/></svg>Continuar con Google</button>
+    <p class="sep-o">— o con tu WhatsApp —</p>
+    <label>Tu WhatsApp / celular</label>
+    <input id="lg-telefono" placeholder="9XXXXXXXX" maxlength="9" inputmode="numeric">
+    <div id="lgNombreBox">
+      <label>Tu nombre</label>
+      <input id="lg-nombre" placeholder="Nombre y apellido">
+    </div>
+    <div id="lgPinBox" class="hidden">
+      <label id="lgPinLabel">Crea un PIN de 4 dígitos</label>
+      <input id="lg-pin" placeholder="••••" maxlength="4" inputmode="numeric">
+      <button type="button" class="link-reset hidden" id="btnLgReset">¿Olvidaste tu PIN? Solicitar restablecimiento al taller</button>
+    </div>
+    <button class="btn-confirmar" id="btnLgContinuar">Continuar</button>
+    <p class="err-txt" id="lgErr" style="display:none"></p>
+  </div>
+</div>
+
 <div class="overlay hidden" id="overlayMisPedidos">
   <div class="modal">
     <div class="modal-hdr"><b>Mis pedidos</b><button id="btnCerrarMisPedidos" aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
@@ -254,7 +283,11 @@ input,textarea{width:100%;background:var(--card-2);border:1px solid var(--line);
 </div>
 
 <script type="module">
-import { watchInventario, watchConfigPago, crearPedido, crearCita, watchPedidoEstado } from './firebase.js?v=4';
+import {
+  watchInventario, watchConfigPago, crearPedido, crearCita, watchPedidoEstado,
+  obtenerCliente, crearClientePin, crearClienteGoogle, establecerPinCliente,
+  registrarFalloPin, limpiarFallosPin, solicitarResetPin, loginGoogleCliente,
+} from './firebase.js?v=6';
 import { injectEmvcoAmount, buildQrSvgFromText } from './pago.js';
 
 const WHATSAPP_NUM = '51960628745';
@@ -422,7 +455,169 @@ function renderBarra(){
   document.getElementById('barraTotal').textContent = 'S/ ' + totalCarrito().toFixed(2);
 }
 
-document.getElementById('btnVerPedido').onclick = () => { renderModal(); abrirModal(); };
+// ---- Cuenta de cliente (nombre + WhatsApp + PIN, o Google) ----
+const CLIENTE_SESION_KEY = 'gb_cliente_sesion_v1';
+let clienteSesion = cargarSesion();
+let lgCliente = null; // cliente ya existente encontrado por teléfono (login modal)
+let lgTrasLogin = null; // callback a ejecutar al loguear con éxito
+
+function cargarSesion(){
+  try { return JSON.parse(localStorage.getItem(CLIENTE_SESION_KEY)) || null; } catch { return null; }
+}
+function guardarSesion(s){
+  clienteSesion = s;
+  localStorage.setItem(CLIENTE_SESION_KEY, JSON.stringify(s));
+}
+function cerrarSesion(){
+  clienteSesion = null;
+  localStorage.removeItem(CLIENTE_SESION_KEY);
+}
+
+function abrirLogin(trasLogin){
+  lgTrasLogin = trasLogin || null;
+  lgCliente = null;
+  document.getElementById('lg-telefono').value = '';
+  document.getElementById('lg-nombre').value = '';
+  document.getElementById('lg-pin').value = '';
+  document.getElementById('lgNombreBox').classList.remove('hidden');
+  document.getElementById('lgPinBox').classList.add('hidden');
+  document.getElementById('btnLgReset').classList.add('hidden');
+  document.getElementById('lgErr').style.display = 'none';
+  document.getElementById('overlayLogin').classList.remove('hidden');
+}
+document.getElementById('btnCerrarLogin').onclick = () => document.getElementById('overlayLogin').classList.add('hidden');
+document.getElementById('overlayLogin').addEventListener('click', (e) => { if (e.target.id === 'overlayLogin') e.currentTarget.classList.add('hidden'); });
+
+function lgMostrarError(msg){
+  const err = document.getElementById('lgErr');
+  err.textContent = msg; err.style.display = 'block';
+}
+
+let lgLookupSeq = 0;
+document.getElementById('lg-telefono').addEventListener('input', async (e) => {
+  const digits = e.target.value.replace(/\D/g, '').slice(0, 9);
+  e.target.value = digits;
+  document.getElementById('lgErr').style.display = 'none';
+  if (digits.length !== 9 || !digits.startsWith('9')) {
+    lgCliente = null;
+    document.getElementById('lgNombreBox').classList.remove('hidden');
+    document.getElementById('lgPinBox').classList.add('hidden');
+    return;
+  }
+  const seq = ++lgLookupSeq;
+  const cliente = await obtenerCliente(digits);
+  if (seq !== lgLookupSeq) return;
+  lgCliente = cliente;
+  const nombreBox = document.getElementById('lgNombreBox');
+  const pinBox = document.getElementById('lgPinBox');
+  const pinLabel = document.getElementById('lgPinLabel');
+  const resetBtn = document.getElementById('btnLgReset');
+  if (cliente) {
+    nombreBox.classList.add('hidden');
+    pinBox.classList.remove('hidden');
+    pinLabel.textContent = cliente.pinSet ? `Hola de nuevo, ${cliente.nombre}. Ingresa tu PIN` : 'Crea un PIN de 4 dígitos';
+    resetBtn.classList.toggle('hidden', !(cliente.pinSet && cliente.failedAttempts > 4 && !cliente.resetRequested));
+  } else {
+    nombreBox.classList.remove('hidden');
+    pinBox.classList.add('hidden');
+  }
+});
+
+document.getElementById('btnLgReset').onclick = async () => {
+  if (!lgCliente) return;
+  try {
+    await solicitarResetPin(lgCliente.telefono);
+    lgCliente.resetRequested = true;
+    document.getElementById('btnLgReset').classList.add('hidden');
+    lgMostrarError('Solicitud enviada. El taller te contactará por WhatsApp para validar tu identidad.');
+  } catch (err) {
+    lgMostrarError('No se pudo enviar la solicitud: ' + err.message);
+  }
+};
+
+async function completarLogin(telefono, nombre){
+  guardarSesion({ telefono, nombre });
+  document.getElementById('overlayLogin').classList.add('hidden');
+  if (lgTrasLogin) { const cb = lgTrasLogin; lgTrasLogin = null; cb(); }
+}
+
+document.getElementById('btnLoginGoogle').onclick = async () => {
+  const boton = document.getElementById('btnLoginGoogle');
+  boton.disabled = true;
+  try {
+    await loginGoogleCliente();
+    const digits = (document.getElementById('lg-telefono').value || '').replace(/\D/g, '');
+    if (digits.length !== 9 || !digits.startsWith('9')) {
+      lgMostrarError('Ingresa primero tu WhatsApp (9 dígitos) para vincular tu cuenta de Google.');
+      return;
+    }
+    let cliente = lgCliente;
+    if (!cliente) {
+      const nombre = (document.getElementById('lg-nombre').value || '').trim();
+      if (nombre.length < 3) { lgMostrarError('Ingresa tu nombre y apellido.'); return; }
+      await crearClienteGoogle(digits, nombre);
+      await completarLogin(digits, nombre);
+    } else {
+      await completarLogin(digits, cliente.nombre);
+    }
+  } catch (err) {
+    lgMostrarError('No se pudo iniciar sesión con Google: ' + err.message);
+  } finally {
+    boton.disabled = false;
+  }
+};
+
+document.getElementById('btnLgContinuar').addEventListener('click', async () => {
+  const digits = (document.getElementById('lg-telefono').value || '').replace(/\D/g, '');
+  if (digits.length !== 9 || !digits.startsWith('9')) { lgMostrarError('Ingresa un WhatsApp válido de 9 dígitos (empieza con 9).'); return; }
+  const pin = (document.getElementById('lg-pin').value || '').replace(/\D/g, '');
+  const boton = document.getElementById('btnLgContinuar');
+  boton.disabled = true;
+  try {
+    if (lgCliente && lgCliente.pinSet) {
+      if (pin.length !== 4) { lgMostrarError('Ingresa tu PIN de 4 dígitos.'); return; }
+      if (pin === String(lgCliente.pin || '')) {
+        limpiarFallosPin(digits).catch(() => {});
+        await completarLogin(digits, lgCliente.nombre);
+      } else {
+        const fails = Number(lgCliente.failedAttempts || 0) + 1;
+        lgCliente.failedAttempts = fails;
+        registrarFalloPin(digits, fails).catch(() => {});
+        lgMostrarError(`PIN incorrecto (intento ${fails}).`);
+        if (fails > 4) document.getElementById('btnLgReset').classList.remove('hidden');
+        document.getElementById('lg-pin').value = '';
+      }
+      return;
+    }
+    if (pin.length !== 4) { lgMostrarError('Crea un PIN de 4 dígitos.'); return; }
+    if (lgCliente && !lgCliente.pinSet) {
+      await establecerPinCliente(digits, pin);
+      await completarLogin(digits, lgCliente.nombre);
+      return;
+    }
+    const nombre = (document.getElementById('lg-nombre').value || '').trim();
+    if (nombre.length < 3) { lgMostrarError('Ingresa tu nombre y apellido.'); return; }
+    await crearClientePin(digits, nombre, pin);
+    await completarLogin(digits, nombre);
+  } catch (err) {
+    lgMostrarError('Ocurrió un error: ' + err.message);
+  } finally {
+    boton.disabled = false;
+  }
+});
+
+function requiereCuenta(cb){
+  if (clienteSesion) { cb(); return; }
+  abrirLogin(cb);
+}
+
+document.getElementById('btnCambiarCuenta').onclick = () => {
+  cerrarModal();
+  cerrarSesion();
+  abrirLogin(() => { renderModal(); abrirModal(); });
+};
+
+document.getElementById('btnVerPedido').onclick = () => requiereCuenta(() => { renderModal(); abrirModal(); });
 document.getElementById('btnCerrarModal').onclick = cerrarModal;
 document.getElementById('overlayCheckout').addEventListener('click', (e) => { if (e.target.id === 'overlayCheckout') cerrarModal(); });
 function abrirModal(){ document.getElementById('overlayCheckout').classList.remove('hidden'); }
@@ -441,6 +636,8 @@ function renderModal(){
       </div>
     </div>`).join('') || '<p class="aviso">Tu pedido está vacío.</p>';
   document.getElementById('modalTotal').textContent = 'S/ ' + totalCarrito().toFixed(2);
+  document.getElementById('checkoutCuentaTxt').textContent = clienteSesion
+    ? `${clienteSesion.nombre} · ${clienteSesion.telefono}` : '';
   renderZonaQr();
   validarConfirmar();
 }
@@ -467,20 +664,17 @@ function renderZonaQr(){
   zona.innerHTML = partes.join('') || '<p class="aviso">El taller aún no configuró un QR de pago. Coordina el pago por WhatsApp al confirmar.</p>';
 }
 
-document.getElementById('c-nombre').addEventListener('input', validarConfirmar);
-document.getElementById('c-telefono').addEventListener('input', validarConfirmar);
 function validarConfirmar(){
-  const ok = itemsCarrito().length > 0 &&
-             document.getElementById('c-nombre').value.trim().length > 1 &&
-             document.getElementById('c-telefono').value.trim().length >= 6;
+  const ok = itemsCarrito().length > 0 && !!clienteSesion;
   document.getElementById('btnConfirmar').disabled = !ok;
 }
 
 document.getElementById('btnConfirmar').addEventListener('click', async () => {
+  if (!clienteSesion) { requiereCuenta(() => { renderModal(); }); return; }
   const lista = itemsCarrito();
   const total = totalCarrito();
-  const nombre = document.getElementById('c-nombre').value.trim();
-  const telefono = document.getElementById('c-telefono').value.trim();
+  const nombre = clienteSesion.nombre;
+  const telefono = clienteSesion.telefono;
   const pedido = {
     items: lista.map(({ producto, cantidad }) => ({
       productoId: producto.id, nombre: producto.nombre, precio: producto.precio, cantidad,

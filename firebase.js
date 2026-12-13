@@ -2,7 +2,7 @@
 // La usan index.html (catálogo público) y admin.html (panel del taller).
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
 import {
-  getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp,
+  getFirestore, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp,
   writeBatch, increment
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 import {
@@ -42,6 +42,74 @@ export async function loginGoogle() {
 
 export function logout() {
   return signOut(auth);
+}
+
+// Login de clientes con Google (misma ventana emergente que el admin, sin
+// restringir el correo: la cuenta de cliente se liga por WhatsApp, no por email).
+export async function loginGoogleCliente() {
+  const { user } = await signInWithPopup(auth, googleProvider);
+  return user;
+}
+
+// ---- Cuentas de clientes (nombre + WhatsApp + PIN de 4 dígitos, o Google) ----
+// Doc id = teléfono (9 dígitos). Mismo patrón que gb-taller-web/customers:
+// get público por teléfono conocido (login), list solo admin, PIN en texto
+// plano (riesgo aceptado para una tienda pequeña, no mueve dinero real aquí).
+const clientesRef = collection(db, "clientes");
+
+export async function obtenerCliente(telefono) {
+  const snap = await getDoc(doc(clientesRef, telefono));
+  return snap.exists() ? { telefono, ...snap.data() } : null;
+}
+
+export function crearClientePin(telefono, nombre, pin) {
+  return setDoc(doc(clientesRef, telefono), {
+    telefono, nombre, metodo: "pin", pin, pinSet: true,
+    failedAttempts: 0, resetRequested: false, resetRequestedAt: null,
+    creadoEn: serverTimestamp(), actualizadoEn: serverTimestamp(),
+  });
+}
+
+export function crearClienteGoogle(telefono, nombre) {
+  return setDoc(doc(clientesRef, telefono), {
+    telefono, nombre, metodo: "google", pin: "", pinSet: true,
+    failedAttempts: 0, resetRequested: false, resetRequestedAt: null,
+    creadoEn: serverTimestamp(), actualizadoEn: serverTimestamp(),
+  });
+}
+
+// Usado tras un reset de admin: el cliente (mismo teléfono) crea un PIN nuevo.
+export function establecerPinCliente(telefono, pin) {
+  return updateDoc(doc(clientesRef, telefono), {
+    pin, pinSet: true, failedAttempts: 0,
+    resetRequested: false, resetRequestedAt: null, actualizadoEn: serverTimestamp(),
+  });
+}
+
+export function registrarFalloPin(telefono, intentos) {
+  return updateDoc(doc(clientesRef, telefono), { failedAttempts: intentos, actualizadoEn: serverTimestamp() });
+}
+
+export function limpiarFallosPin(telefono) {
+  return updateDoc(doc(clientesRef, telefono), { failedAttempts: 0, actualizadoEn: serverTimestamp() });
+}
+
+export function solicitarResetPin(telefono) {
+  return updateDoc(doc(clientesRef, telefono), {
+    resetRequested: true, resetRequestedAt: serverTimestamp(), actualizadoEn: serverTimestamp(),
+  });
+}
+
+export function watchClientes(cb) {
+  return onSnapshot(clientesRef, (snap) => cb(snap.docs.map((d) => ({ telefono: d.id, ...d.data() }))));
+}
+
+// Admin: borra el PIN del cliente (vuelve a pinSet:false para que al reingresar cree uno nuevo).
+export function restablecerPinCliente(telefono) {
+  return updateDoc(doc(clientesRef, telefono), {
+    pin: "", pinSet: false, failedAttempts: 0, resetRequested: false, resetRequestedAt: null,
+    actualizadoEn: serverTimestamp(),
+  });
 }
 
 // ---- Inventario (repuestos y accesorios) ----

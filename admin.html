@@ -115,6 +115,7 @@ table{min-width:560px}
     <button class="tab-btn" data-tab="pedidos">🧾 Confirmar pagos</button>
     <button class="tab-btn" data-tab="ventas">💰 Productos vendidos</button>
     <button class="tab-btn" data-tab="citas">📅 Citas</button>
+    <button class="tab-btn" data-tab="clientes">👤 Clientes</button>
     <button class="tab-btn" data-tab="pago">💳 Config. de pago</button>
   </div>
 
@@ -123,6 +124,7 @@ table{min-width:560px}
     <button class="tab-btn" data-tab="pedidos"><span class="ico">🧾</span>Pagos</button>
     <button class="tab-btn" data-tab="ventas"><span class="ico">💰</span>Ventas</button>
     <button class="tab-btn" data-tab="citas"><span class="ico">📅</span>Citas</button>
+    <button class="tab-btn" data-tab="clientes"><span class="ico">👤</span>Clientes</button>
     <button class="tab-btn" data-tab="pago"><span class="ico">💳</span>Pago</button>
   </nav>
   <button class="fab" id="btnFab" aria-label="Agregar producto">+</button>
@@ -226,6 +228,16 @@ table{min-width:560px}
   </div>
   </div>
 
+  <div class="tab-panel hidden" id="panel-clientes">
+  <p style="color:var(--ink-2);font-size:13px;margin-bottom:12px">Cuentas de clientes (nombre + WhatsApp + PIN, o Google). Puedes restablecer el PIN si el cliente lo olvida.</p>
+  <div class="card">
+    <table>
+      <thead><tr><th>Cliente</th><th>Método</th><th>Estado</th><th></th></tr></thead>
+      <tbody id="tbodyClientes"><tr><td colspan="4" style="color:var(--ink-2)">Cargando clientes…</td></tr></tbody>
+    </table>
+  </div>
+  </div>
+
   <div class="tab-panel hidden" id="panel-pago">
   <form id="formPago" class="card">
     <p style="color:var(--ink-2);font-size:13px;margin-bottom:10px">
@@ -260,7 +272,8 @@ import {
   watchConfigPago, guardarConfigPago,
   watchPedidos, actualizarEstadoPedido, eliminarPedido, confirmarPagoPedido,
   watchCitas, actualizarEstadoCita, eliminarCita,
-} from './firebase.js?v=7';
+  watchClientes, restablecerPinCliente,
+} from './firebase.js?v=8';
 import { leerEmvcoDeImagen } from './pago.js';
 
 const loginGate = document.getElementById('loginGate');
@@ -314,6 +327,7 @@ watchAuth((user) => {
     watchConfigPago(cargarFormPago);
     watchPedidos(renderPedidos);
     watchCitas(renderCitas);
+    watchClientes(renderClientes);
     if (!obtenerDispositivo()) pedirNombreDispositivo();
   } else {
     panel.classList.add('hidden');
@@ -624,6 +638,38 @@ window.__cambiarEstadoCita = async (id, estado) => {
 window.__borrarCita = async (id) => {
   if (!confirm('¿Eliminar esta cita?')) return;
   try { await eliminarCita(id); mostrarToast('Cita eliminada'); }
+  catch (err) { mostrarToast('Error: ' + err.message); }
+};
+
+// ---- Clientes ----
+function renderClientes(clientes){
+  clientes = clientes.sort((a, b) => (b.creadoEn?.toMillis?.() || 0) - (a.creadoEn?.toMillis?.() || 0));
+  const tbody = document.getElementById('tbodyClientes');
+  if (!clientes.length) {
+    tbody.innerHTML = '<tr><td colspan="4" style="color:var(--ink-2)">Aún no hay clientes registrados.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = clientes.map(c => {
+    const estado = !c.pinSet
+      ? '<span style="color:#F6C244">Sin PIN (pendiente)</span>'
+      : c.resetRequested
+        ? '<span style="color:#F87171">🔔 Solicitó restablecer PIN</span>'
+        : c.failedAttempts > 0
+          ? `<span style="color:var(--ink-2)">${c.failedAttempts} intento(s) fallido(s)</span>`
+          : '<span style="color:#34D399">OK</span>';
+    return `
+    <tr>
+      <td data-label="Cliente">${c.nombre || ''}<br><small style="color:var(--ink-2)">${c.telefono}</small></td>
+      <td data-label="Método">${c.metodo === 'google' ? 'Google' : 'PIN'}</td>
+      <td data-label="Estado">${estado}</td>
+      <td class="row-actions">${c.metodo === 'pin' ? `<button onclick="window.__restablecerPin('${c.telefono}')">Restablecer PIN</button>` : ''}</td>
+    </tr>`;
+  }).join('');
+}
+
+window.__restablecerPin = async (telefono) => {
+  if (!confirm('¿Restablecer el PIN de este cliente? Deberá crear uno nuevo en su próximo ingreso.')) return;
+  try { await restablecerPinCliente(telefono); mostrarToast('PIN restablecido'); }
   catch (err) { mostrarToast('Error: ' + err.message); }
 };
 
