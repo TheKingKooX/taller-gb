@@ -137,6 +137,11 @@ export function limpiarSolicitudReset(telefono) {
   });
 }
 
+// Admin: elimina la cuenta de un cliente.
+export function eliminarCliente(telefono) {
+  return deleteDoc(doc(clientesRef, telefono));
+}
+
 // ---- Inventario (repuestos y accesorios) ----
 const inventarioRef = collection(db, "inventario");
 

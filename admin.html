@@ -272,8 +272,8 @@ import {
   watchConfigPago, guardarConfigPago,
   watchPedidos, actualizarEstadoPedido, eliminarPedido, confirmarPagoPedido,
   watchCitas, actualizarEstadoCita, eliminarCita,
-  watchClientes, restablecerPinCliente, limpiarSolicitudReset,
-} from './firebase.js?v=9';
+  watchClientes, restablecerPinCliente, limpiarSolicitudReset, eliminarCliente,
+} from './firebase.js?v=10';
 import { leerEmvcoDeImagen } from './pago.js';
 
 const loginGate = document.getElementById('loginGate');
@@ -662,9 +662,11 @@ function renderClientes(clientes){
       <td data-label="Cliente">${c.nombre || ''}<br><small style="color:var(--ink-2)">${c.telefono}</small></td>
       <td data-label="Método">${c.metodo === 'google' ? 'Google' : 'PIN'}</td>
       <td data-label="Estado">${estado}</td>
-      <td class="row-actions">${c.metodo === 'pin'
-        ? `<button onclick="window.__restablecerPin('${c.telefono}')">Restablecer PIN</button>`
-        : (c.resetRequested ? `<button onclick="window.__limpiarSolicitud('${c.telefono}')">Marcar atendido</button>` : '')}</td>
+      <td class="row-actions">
+        ${c.metodo === 'pin' ? `<button onclick="window.__restablecerPin('${c.telefono}')">Restablecer PIN</button>` : ''}
+        ${c.resetRequested ? `<button onclick="window.__limpiarSolicitud('${c.telefono}')">Marcar atendido</button>` : ''}
+        <button onclick="window.__eliminarCliente('${c.telefono}')">Eliminar</button>
+      </td>
     </tr>`;
   }).join('');
 }
@@ -677,6 +679,12 @@ window.__restablecerPin = async (telefono) => {
 
 window.__limpiarSolicitud = async (telefono) => {
   try { await limpiarSolicitudReset(telefono); mostrarToast('Solicitud marcada como atendida'); }
+  catch (err) { mostrarToast('Error: ' + err.message); }
+};
+
+window.__eliminarCliente = async (telefono) => {
+  if (!confirm('¿Eliminar esta cuenta de cliente? El cliente deberá crear una cuenta nueva para volver a comprar.')) return;
+  try { await eliminarCliente(telefono); mostrarToast('Cuenta eliminada'); }
   catch (err) { mostrarToast('Error: ' + err.message); }
 };
 
