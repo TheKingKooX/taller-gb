@@ -48,12 +48,48 @@ td img{width:40px;height:40px;object-fit:cover;border-radius:6px;background:var(
 .tab-btn.on{background:var(--red);color:#fff}
 .btn.ok{background:var(--ok);color:#06241A}
 table{min-width:560px}
+.bottom-nav{display:none}
+.fab{display:none}
 @media(max-width:640px){
   header{flex-wrap:wrap;row-gap:10px}
   header b{font-size:16px}
-  .wrap{padding:14px 12px 60px}
-  .tab-btn{height:34px;padding:0 10px;font-size:12.5px}
+  .wrap{padding:14px 12px 100px}
   .btn{font-size:12.5px}
+
+  /* Barra de pestañas de arriba oculta: en móvil se usa la barra inferior */
+  .tabs{display:none}
+  #btnNuevoProducto{display:none}
+
+  .bottom-nav{
+    display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;
+    background:var(--card);border-top:1px solid var(--line);
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+  }
+  .bottom-nav button{
+    flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;
+    padding:6px 2px;border-radius:10px;color:var(--ink-2);font-size:10.5px;font-weight:600;
+  }
+  .bottom-nav button .ico{font-size:19px;line-height:1}
+  .bottom-nav button.on{color:var(--red)}
+
+  .fab{
+    display:flex;align-items:center;justify-content:center;
+    position:fixed;right:18px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:50;
+    width:56px;height:56px;border-radius:50%;background:var(--red);color:#fff;
+    font-size:26px;box-shadow:0 4px 14px rgba(0,0,0,.45);
+  }
+
+  /* Tablas → tarjetas apiladas, sin scroll horizontal */
+  table{min-width:0}
+  thead{display:none}
+  tbody tr{display:block;background:var(--card-2);border-radius:12px;margin-bottom:10px;padding:10px 12px}
+  tbody td{display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;padding:6px 0}
+  tbody td::before{content:attr(data-label);color:var(--ink-2);font-size:10.5px;text-transform:uppercase;font-weight:700;flex:none}
+  tbody td:empty{display:none}
+  tbody td.td-foto{display:block;padding-bottom:8px}
+  tbody td.td-foto::before{display:none}
+  tbody td.row-actions{justify-content:flex-end}
+  tbody td.row-actions::before{display:none}
 }
 </style>
 </head>
@@ -81,6 +117,15 @@ table{min-width:560px}
     <button class="tab-btn" data-tab="citas">📅 Citas</button>
     <button class="tab-btn" data-tab="pago">💳 Config. de pago</button>
   </div>
+
+  <nav class="bottom-nav">
+    <button class="tab-btn on" data-tab="inventario"><span class="ico">📦</span>Inventario</button>
+    <button class="tab-btn" data-tab="pedidos"><span class="ico">🧾</span>Pagos</button>
+    <button class="tab-btn" data-tab="ventas"><span class="ico">💰</span>Ventas</button>
+    <button class="tab-btn" data-tab="citas"><span class="ico">📅</span>Citas</button>
+    <button class="tab-btn" data-tab="pago"><span class="ico">💳</span>Pago</button>
+  </nav>
+  <button class="fab" id="btnFab" aria-label="Agregar producto">+</button>
 
   <div class="tab-panel" id="panel-inventario">
   <button class="btn primary" id="btnNuevoProducto" style="margin-bottom:16px">➕ Agregar producto</button>
@@ -215,7 +260,7 @@ import {
   watchConfigPago, guardarConfigPago,
   watchPedidos, actualizarEstadoPedido, eliminarPedido, confirmarPagoPedido,
   watchCitas, actualizarEstadoCita, eliminarCita,
-} from './firebase.js?v=4';
+} from './firebase.js?v=5';
 import { leerEmvcoDeImagen } from './pago.js';
 
 const loginGate = document.getElementById('loginGate');
@@ -243,14 +288,15 @@ function actualizarBotonDispositivo(){
 document.getElementById('btnDispositivo').onclick = pedirNombreDispositivo;
 actualizarBotonDispositivo();
 
+function activarTab(tab){
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'panel-' + tab));
+  document.getElementById('btnFab').classList.toggle('hidden', tab !== 'inventario');
+}
 document.querySelectorAll('.tab-btn').forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('on'));
-    document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-    btn.classList.add('on');
-    document.getElementById('panel-' + btn.dataset.tab).classList.remove('hidden');
-  };
+  btn.onclick = () => activarTab(btn.dataset.tab);
 });
+document.getElementById('btnFab').onclick = () => document.getElementById('btnNuevoProducto').click();
 
 document.getElementById('btnLogin').onclick = () => loginGoogle().catch(showLoginError);
 document.getElementById('btnLogout').onclick = () => logout();
@@ -354,12 +400,14 @@ function limpiarFormulario(){
 function mostrarFormulario(){
   document.getElementById('formProducto').classList.remove('hidden');
   document.getElementById('btnNuevoProducto').classList.add('hidden');
+  document.getElementById('btnFab').classList.add('hidden');
   document.getElementById('formProducto').scrollIntoView({ behavior: 'smooth' });
 }
 function ocultarFormulario(){
   limpiarFormulario();
   document.getElementById('formProducto').classList.add('hidden');
   document.getElementById('btnNuevoProducto').classList.remove('hidden');
+  document.getElementById('btnFab').classList.remove('hidden');
 }
 document.getElementById('btnNuevoProducto').onclick = mostrarFormulario;
 document.getElementById('btnCancelar').onclick = ocultarFormulario;
@@ -424,11 +472,11 @@ function renderTabla(items){
   }
   tbody.innerHTML = items.map(p => `
     <tr>
-      <td>${p.foto ? `<img src="${p.foto}" alt="">` : ''}</td>
-      <td>${p.nombre || ''}<br><small style="color:var(--ink-2)">${p.sku || ''}${p.dispositivo ? ` · 📱 ${p.dispositivo}` : ''}</small></td>
-      <td>${p.categoria || ''}</td>
-      <td>S/ ${(p.precio ?? 0).toFixed(2)}</td>
-      <td class="${(p.stock ?? 0) <= 0 ? 'stock-0' : ''}">${p.stock ?? 0}</td>
+      <td class="td-foto">${p.foto ? `<img src="${p.foto}" alt="">` : ''}</td>
+      <td data-label="Producto">${p.nombre || ''}<br><small style="color:var(--ink-2)">${p.sku || ''}${p.dispositivo ? ` · 📱 ${p.dispositivo}` : ''}</small></td>
+      <td data-label="Categoría">${p.categoria || ''}</td>
+      <td data-label="Precio">S/ ${(p.precio ?? 0).toFixed(2)}</td>
+      <td data-label="Stock" class="${(p.stock ?? 0) <= 0 ? 'stock-0' : ''}">${p.stock ?? 0}</td>
       <td class="row-actions">
         <button onclick="window.__editar('${p.id}')">Editar</button>
         <button onclick="window.__borrar('${p.id}')">Eliminar</button>
@@ -491,10 +539,10 @@ function renderPedidos(pedidos){
         : `<select onchange="window.__cambiarEstado('${p.id}', this.value)">${ESTADOS_PEDIDO_POST_PAGO.map(e => `<option value="${e}" ${e === p.estado ? 'selected' : ''}>${e}</option>`).join('')}</select>`;
       return `
       <tr>
-        <td>${p.cliente || ''}<br><small style="color:var(--ink-2)">${p.telefono || ''}</small></td>
-        <td>${resumen}</td>
-        <td>S/ ${(p.total ?? 0).toFixed(2)}</td>
-        <td>${accionEstado}${p.dispositivo ? `<br><small style="color:var(--ink-2)">📱 ${p.dispositivo}</small>` : ''}</td>
+        <td data-label="Cliente">${p.cliente || ''}<br><small style="color:var(--ink-2)">${p.telefono || ''}</small></td>
+        <td data-label="Pedido">${resumen}</td>
+        <td data-label="Total">S/ ${(p.total ?? 0).toFixed(2)}</td>
+        <td data-label="Estado">${accionEstado}${p.dispositivo ? `<br><small style="color:var(--ink-2)">📱 ${p.dispositivo}</small>` : ''}</td>
         <td class="row-actions"><button onclick="window.__borrarPedido('${p.id}')">Eliminar</button></td>
       </tr>`;
     }).join('');
@@ -540,9 +588,9 @@ function renderVentas(pedidos){
     .sort((a, b) => b[1].unidades - a[1].unidades)
     .map(([nombre, { unidades, total }]) => `
     <tr>
-      <td>${nombre}</td>
-      <td>${unidades}</td>
-      <td>S/ ${total.toFixed(2)}</td>
+      <td data-label="Producto">${nombre}</td>
+      <td data-label="Unidades">${unidades}</td>
+      <td data-label="Total">S/ ${total.toFixed(2)}</td>
     </tr>`).join('');
 }
 
@@ -560,10 +608,10 @@ function renderCitas(citas){
     const opciones = ESTADOS_CITA.map(e => `<option value="${e}" ${e === c.estado ? 'selected' : ''}>${e}</option>`).join('');
     return `
     <tr>
-      <td>${c.cliente || ''}<br><small style="color:var(--ink-2)">${c.telefono || ''}</small></td>
-      <td>${c.servicio || ''}<br><small style="color:var(--ink-2)">S/ ${(c.precio ?? 0).toFixed(2)}</small></td>
-      <td>${c.fecha || ''} · ${c.hora || ''}</td>
-      <td><select onchange="window.__cambiarEstadoCita('${c.id}', this.value)">${opciones}</select>${c.dispositivo ? `<br><small style="color:var(--ink-2)">📱 ${c.dispositivo}</small>` : ''}</td>
+      <td data-label="Cliente">${c.cliente || ''}<br><small style="color:var(--ink-2)">${c.telefono || ''}</small></td>
+      <td data-label="Servicio">${c.servicio || ''}<br><small style="color:var(--ink-2)">S/ ${(c.precio ?? 0).toFixed(2)}</small></td>
+      <td data-label="Fecha">${c.fecha || ''} · ${c.hora || ''}</td>
+      <td data-label="Estado"><select onchange="window.__cambiarEstadoCita('${c.id}', this.value)">${opciones}</select>${c.dispositivo ? `<br><small style="color:var(--ink-2)">📱 ${c.dispositivo}</small>` : ''}</td>
       <td class="row-actions"><button onclick="window.__borrarCita('${c.id}')">Eliminar</button></td>
     </tr>`;
   }).join('');
