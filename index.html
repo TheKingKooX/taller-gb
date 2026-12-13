@@ -567,10 +567,48 @@ document.getElementById('btnLgReset').onclick = async () => {
   }
 };
 
+// ---- Notificaciones del navegador al cambiar el estado de un pedido ----
+// (solo mientras el sitio está abierto, aunque sea en otra pestaña; sin
+// backend: es el listener en vivo que ya existe para "Mis pedidos")
+let notifEstadoCache = new Map();
+let unsubsNotif = [];
+
+function iniciarNotificaciones(){
+  if (!('Notification' in window) || Notification.permission !== 'granted' || !clienteSesion) return;
+  unsubsNotif.forEach(u => u());
+  unsubsNotif = [];
+  notifEstadoCache.clear();
+  unsubsNotif.push(watchCliente(clienteSesion.telefono, (cliente) => {
+    const ids = (cliente && cliente.pedidoIds) || [];
+    unsubsNotif.slice(1).forEach(u => u());
+    unsubsNotif.length = 1;
+    ids.forEach(id => {
+      unsubsNotif.push(watchPedidoEstado(id, (p) => {
+        if (!p) return;
+        const previo = notifEstadoCache.get(id);
+        notifEstadoCache.set(id, p.estado);
+        if (previo && previo !== p.estado) {
+          new Notification('GB Taller y Venta de Repuestos', {
+            body: `Tu pedido ahora está: ${ESTADO_TXT[p.estado] || p.estado}`,
+            icon: 'assets/logo-gb-marca.png',
+          });
+        }
+      }));
+    });
+  }));
+}
+
+async function pedirPermisoNotificaciones(){
+  if (!('Notification' in window) || Notification.permission !== 'default') { iniciarNotificaciones(); return; }
+  const permiso = await Notification.requestPermission();
+  if (permiso === 'granted') iniciarNotificaciones();
+}
+
 async function completarLogin(telefono, nombre){
   guardarSesion({ telefono, nombre });
   document.getElementById('overlayLogin').classList.add('hidden');
   renderBtnCuenta();
+  pedirPermisoNotificaciones();
   if (lgTrasLogin) { const cb = lgTrasLogin; lgTrasLogin = null; cb(); }
 }
 
@@ -945,6 +983,9 @@ document.getElementById('btnCerrarMisPedidos').onclick = () => document.getEleme
 document.getElementById('overlayMisPedidos').addEventListener('click', (e) => { if (e.target.id === 'overlayMisPedidos') e.currentTarget.classList.add('hidden'); });
 document.getElementById('btnCerrarBoleta').onclick = () => document.getElementById('overlayBoleta').classList.add('hidden');
 document.getElementById('overlayBoleta').addEventListener('click', (e) => { if (e.target.id === 'overlayBoleta') e.currentTarget.classList.add('hidden'); });
+
+// Si ya había permiso concedido en una visita anterior, reanuda las notificaciones sin volver a pedirlo.
+iniciarNotificaciones();
 document.getElementById('btnImprimirBoleta').onclick = () => window.print();
 </script>
 </body>
