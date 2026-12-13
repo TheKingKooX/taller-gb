@@ -138,6 +138,7 @@ input,textarea{width:100%;background:var(--card-2);border:1px solid var(--line);
 .estado-pill.Pagado,.estado-pill.Entregado{background:#10301F;color:var(--ok,#34D399)}
 .estado-pill.Cancelado{background:#3A1414;color:#F87171}
 .btn-boleta{height:34px;padding:0 14px;border-radius:8px;background:var(--red);color:#fff;font-weight:700;font-size:12.5px;margin-top:8px}
+.btn-wa-verificar{display:flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 14px;border-radius:8px;background:var(--wa);color:#06241A;font-weight:700;font-size:12.5px;margin-top:10px}
 .boleta{background:var(--card-2);border:1px solid var(--line);border-radius:10px;padding:16px}
 .boleta h3{font-family:var(--font-head);font-size:18px;margin-bottom:2px}
 .boleta .codigo{color:var(--ink-2);font-size:12.5px;margin-bottom:14px}
@@ -200,7 +201,7 @@ input,textarea{width:100%;background:var(--card-2);border:1px solid var(--line);
 
     <div id="zonaQr"></div>
 
-    <button class="btn-confirmar" id="btnConfirmar" disabled>Ya pagué, enviar pedido por WhatsApp</button>
+    <button class="btn-confirmar" id="btnConfirmar" disabled>Ya pagué</button>
     <p class="aviso">Al confirmar, el taller recibe tu pedido como <b>Pendiente</b> y verifica el pago antes de alistarlo.</p>
   </div>
 </div>
@@ -494,14 +495,12 @@ document.getElementById('btnConfirmar').addEventListener('click', async () => {
   try {
     const id = await crearPedido(pedido);
     guardarIdPedido(id);
-    const resumen = lista.map(({ producto, cantidad }) => `${cantidad}× ${producto.nombre}`).join('\n');
-    const msg = `Hola, acabo de pagar mi pedido:\n${resumen}\nTotal: S/ ${total.toFixed(2)}\nNombre: ${nombre}`;
-    window.open(`https://wa.me/${WHATSAPP_NUM}?text=${encodeURIComponent(msg)}`, '_blank');
     carrito = {}; guardarCarrito(); cerrarModal();
+    abrirMisPedidos();
   } catch (err) {
     alert('No se pudo enviar el pedido: ' + err.message);
   } finally {
-    boton.textContent = 'Ya pagué, enviar pedido por WhatsApp';
+    boton.textContent = 'Ya pagué';
     validarConfirmar();
   }
 });
@@ -651,6 +650,12 @@ function abrirMisPedidos(){
   });
 }
 
+function linkWhatsappVerificar(p){
+  const resumen = p.items.map(it => `${it.cantidad}× ${it.nombre}`).join(', ');
+  const msg = `Hola, acabo de pagar mi pedido (ref. ${p.id.slice(0, 6).toUpperCase()}):\n${resumen}\nTotal: S/ ${p.total.toFixed(2)}\nNombre: ${p.cliente}\n¿Podrían verificar mi pago?`;
+  return `https://wa.me/${WHATSAPP_NUM}?text=${encodeURIComponent(msg)}`;
+}
+
 function renderMisPedidos(ids){
   const cont = document.getElementById('listaMisPedidos');
   const filas = ids.map(id => pedidosEstadoCache.get(id)).filter(Boolean);
@@ -659,10 +664,13 @@ function renderMisPedidos(ids){
     const resumen = p.items.map(it => `${it.cantidad}× ${it.nombre}`).join(', ');
     const verBoleta = (p.estado === 'Pagado' || p.estado === 'Entregado')
       ? `<button class="btn-boleta" data-boleta="${p.id}">Ver boleta</button>` : '';
+    const verificarWa = p.estado === 'Pendiente'
+      ? `<a class="btn-wa-verificar" href="${linkWhatsappVerificar(p)}" target="_blank" rel="noopener">${ICONO_WA} Verificar pago por WhatsApp</a>` : '';
     return `
     <div class="pedido-card">
       <div class="fila"><small>${resumen}</small><span class="estado-pill ${p.estado}">${ESTADO_TXT[p.estado] || p.estado}</span></div>
       <div class="fila" style="margin-top:6px"><b>S/ ${p.total.toFixed(2)}</b>${verBoleta}</div>
+      ${verificarWa}
     </div>`;
   }).join('');
 }
