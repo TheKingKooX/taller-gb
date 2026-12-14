@@ -5,56 +5,117 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Panel del Taller · GB</title>
 <script src="assets/jsQR.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#0A0B0D; --card:#141619; --card-2:#1B1E23; --line:rgba(255,255,255,.08);
-  --ink:#F5F5F7; --ink-2:#8E94A0; --red:#D91E18; --ok:#34D399;
+  --bg:#0B0C0F; --card:#14161A; --card-2:#1C1F25; --card-3:#242830; --line:rgba(255,255,255,.07); --line-2:rgba(255,255,255,.13);
+  --ink:#F5F5F7; --ink-2:#9AA0AB; --red:#D91E18; --red-2:#F0352E; --ok:#34D399; --warn:#F6C244; --bad:#F87171; --gold:#FFC628;
+  --font-head:'Outfit',system-ui,sans-serif; --font-body:'Rubik',system-ui,sans-serif;
+  --r:12px; --sombra:0 1px 0 rgba(255,255,255,.04) inset,0 10px 30px rgba(0,0,0,.35);
+  color-scheme:dark;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,sans-serif;min-height:100vh}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.45;min-height:100vh;-webkit-font-smoothing:antialiased}
 a,button,input,select,textarea{color:inherit;font:inherit}
 button{cursor:pointer;border:0;background:none}
-.wrap{max-width:960px;margin:0 auto;padding:20px 16px 60px}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);margin-bottom:20px}
-header b{font-size:18px}
-.btn{height:40px;padding:0 16px;border-radius:8px;font-weight:600;font-size:13.5px}
-.btn.primary{background:var(--red);color:#fff}
-.btn.ghost{background:var(--card-2);border:1px solid var(--line)}
-#loginGate{display:flex;flex-direction:column;align-items:center;gap:16px;padding:80px 20px;text-align:center}
-#loginGate p{color:var(--ink-2);max-width:40ch}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:8px}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px 60px}
 .hidden{display:none !important}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px;overflow-x:auto;-webkit-overflow-scrolling:touch}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media(max-width:560px){.grid2{grid-template-columns:1fr}}
-label{display:block;font-size:12px;color:var(--ink-2);margin:8px 0 4px}
-input,select,textarea{width:100%;background:var(--card-2);border:1px solid var(--line);border-radius:6px;padding:9px 10px;font-size:14px}
-textarea{resize:vertical;min-height:60px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
-.chip{padding:6px 10px;border-radius:999px;background:var(--card-2);border:1px solid var(--line);font-size:12.5px;color:var(--ink-2)}
-.chip.on{background:var(--red);color:#fff;border-color:var(--red)}
-.form-actions{display:flex;gap:10px;margin-top:14px}
-table{width:100%;border-collapse:collapse;font-size:13.5px}
-th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
-th{color:var(--ink-2);font-weight:600;font-size:12px;text-transform:uppercase}
-td img{width:40px;height:40px;object-fit:cover;border-radius:6px;background:var(--card-2)}
-.row-actions{display:flex;gap:8px}
-.row-actions button{font-size:12.5px;color:var(--ink-2)}
-.row-actions button:hover{color:var(--ink)}
-.stock-0{color:#F87171}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--card-2);border:1px solid var(--line);padding:10px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:99}
-.toast.show{opacity:1}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:20px;border-bottom:1px solid var(--line);padding-bottom:12px}
-.tab-btn{height:36px;padding:0 14px;border-radius:8px;background:transparent;color:var(--ink-2);font-size:13.5px;font-weight:600}
-.tab-btn.on{background:var(--red);color:#fff}
+
+/* Header fijo con desenfoque */
+header{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px 0;margin-bottom:18px;background:rgba(11,12,15,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.hdr-acciones{display:flex;gap:8px;align-items:center}
+
+/* Botones */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 16px;border-radius:10px;font-weight:600;font-size:14px;white-space:nowrap;
+  transition:background-color .18s,border-color .18s,transform .12s,box-shadow .18s}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--red);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.btn.primary:hover{background:var(--red-2)}
+.btn.ghost{background:var(--card-2);border:1px solid var(--line-2)}
+.btn.ghost:hover{background:var(--card-3)}
 .btn.ok{background:var(--ok);color:#06241A}
-table{min-width:560px}
+.btn.ok:hover{background:#4ee3ab}
+.btn.chico{height:34px;padding:0 12px;font-size:13px;border-radius:8px}
+
+/* Ingreso */
+#loginGate{min-height:100vh;display:grid;place-items:center;padding:24px}
+.login-card{display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;width:min(420px,100%);padding:40px 28px 32px;
+  background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--sombra)}
+.login-card h1{font-family:var(--font-head);font-size:22px;font-weight:700;letter-spacing:-.01em}
+#loginGate p{color:var(--ink-2);max-width:36ch}
+#loginGate .btn{width:100%;height:48px;font-size:15px}
+
+/* Pestañas (escritorio): control segmentado */
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:22px;padding:5px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.tab-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:10px;color:var(--ink-2);font-size:14px;font-weight:600;transition:background-color .18s,color .18s}
+.tab-btn:hover{color:var(--ink);background:var(--card-2)}
+.tab-btn.on{background:var(--red);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.tab-panel{animation:panelEntra .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes panelEntra{from{opacity:0;transform:translateY(6px)}}
+.tab-intro{color:var(--ink-2);font-size:14px;margin-bottom:14px;max-width:70ch}
+
+/* Tarjetas y formularios */
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:18px;overflow-x:auto;-webkit-overflow-scrolling:touch;box-shadow:var(--sombra)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.grid2{grid-template-columns:1fr}}
+label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2);margin:12px 0 6px;letter-spacing:.01em}
+input,select,textarea{width:100%;min-height:44px;background:var(--card-2);border:1px solid var(--line-2);border-radius:10px;padding:10px 12px;font-size:15px;transition:border-color .18s,box-shadow .18s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,198,40,.18)}
+input[type=file]{min-height:0;padding:6px;font-size:13px}
+input[type=file]::file-selector-button{margin-right:10px;height:32px;padding:0 12px;border:0;border-radius:8px;background:var(--card-3);color:var(--ink);font-weight:600;cursor:pointer}
+textarea{resize:vertical;min-height:80px}
+code{font-size:.92em;background:var(--card-2);padding:2px 7px;border-radius:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.chip{height:36px;padding:0 14px;border-radius:999px;background:var(--card-2);border:1px solid var(--line-2);font-size:13px;color:var(--ink-2);transition:background-color .18s,color .18s,border-color .18s}
+.chip:hover{color:var(--ink)}
+.chip.on{background:var(--red);color:#fff;border-color:var(--red)}
+.form-actions{display:flex;gap:10px;margin-top:18px}
+
+/* Tablas */
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--ink-2);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em}
+tbody tr{transition:background-color .15s}
+tbody tr:hover{background:rgba(255,255,255,.025)}
+tbody tr:last-child td{border-bottom:0}
+td small{color:var(--ink-2);font-size:12.5px}
+td img{width:48px;height:48px;object-fit:cover;border-radius:10px;background:var(--card-2);display:block}
+td.num{font-family:var(--font-head);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+td select{min-height:36px;padding:6px 10px;font-size:13.5px;width:auto}
+.row-actions{text-align:right;white-space:nowrap}
+.row-actions button+button{margin-left:6px}
+.row-actions button{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 10px;border-radius:8px;font-size:13px;font-weight:600;color:var(--ink-2);border:1px solid var(--line-2);background:var(--card-2);transition:background-color .15s,color .15s,border-color .15s}
+.row-actions button:hover{color:var(--ink);background:var(--card-3)}
+.row-actions button.peligro:hover{color:#fff;background:var(--red);border-color:var(--red)}
+.row-actions svg.i{width:15px;height:15px}
+
+/* Etiquetas de estado */
+.badge{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap;background:var(--card-2);color:var(--ink-2)}
+.badge::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.badge.ok{color:var(--ok);background:rgba(52,211,153,.12)}
+.badge.warn{color:var(--warn);background:rgba(246,194,68,.12)}
+.badge.bad{color:var(--bad);background:rgba(248,113,113,.12)}
+.cat{display:inline-block;padding:4px 10px;border-radius:6px;background:var(--card-2);font-size:12.5px;color:var(--ink-2)}
+.disp{display:inline-flex;align-items:center;gap:4px}
+.disp svg.i{width:12px;height:12px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,12px);background:var(--card-3);border:1px solid var(--line-2);padding:12px 18px;border-radius:12px;font-size:14px;font-weight:500;
+  box-shadow:0 14px 40px rgba(0,0,0,.5);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:99}
+.toast.show{opacity:1;transform:translate(-50%,0)}
 .bottom-nav{display:none}
 .fab{display:none}
 @media(max-width:640px){
-  header{flex-wrap:wrap;row-gap:10px}
-  header b{font-size:16px}
-  .wrap{padding:14px 12px 100px}
-  .btn{font-size:12.5px}
+  .wrap{padding:0 14px 110px}
+  header{padding:10px 0}
+  .hdr-logo img{height:40px}
+  .btn{font-size:13px}
+  .hdr-acciones .btn{height:40px;padding:0 12px}
+  .hdr-acciones .txt-largo{display:none}
 
   /* Barra de pestañas de arriba oculta: en móvil se usa la barra inferior */
   .tabs{display:none}
@@ -62,75 +123,109 @@ table{min-width:560px}
 
   .bottom-nav{
     display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;
-    background:var(--card);border-top:1px solid var(--line);
+    background:rgba(20,22,26,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);
     padding:6px 4px calc(6px + env(safe-area-inset-bottom));
   }
   .bottom-nav button{
-    flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;
-    padding:6px 2px;border-radius:10px;color:var(--ink-2);font-size:11px;font-weight:600;
+    flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;justify-content:center;
+    padding:6px 2px;border-radius:12px;color:var(--ink-2);font-size:11px;font-weight:600;background:none;box-shadow:none;height:auto;
   }
-  .bottom-nav button .ico{font-size:19px;line-height:1}
-  .bottom-nav button.on{color:var(--red)}
+  .bottom-nav button svg.i{width:22px;height:22px;transition:transform .2s}
+  .bottom-nav button.on{color:var(--ink);background:none;box-shadow:none}
+  .bottom-nav button.on svg.i{color:var(--red);transform:translateY(-1px)}
 
   .fab{
     display:flex;align-items:center;justify-content:center;
-    position:fixed;right:18px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:50;
-    width:56px;height:56px;border-radius:50%;background:var(--red);color:#fff;
-    font-size:26px;box-shadow:0 4px 14px rgba(0,0,0,.45);
+    position:fixed;right:18px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:50;
+    width:56px;height:56px;border-radius:18px;background:var(--red);color:#fff;
+    box-shadow:0 6px 16px rgba(0,0,0,.5);transition:transform .12s;
   }
+  .fab:active{transform:scale(.94)}
+  .fab svg.i{width:26px;height:26px;stroke-width:2.2}
 
   /* Tablas → tarjetas apiladas, sin scroll horizontal */
+  .card:has(table){background:none;border:0;padding:0;box-shadow:none}
   table{min-width:0}
   thead{display:none}
-  tbody tr{display:block;background:var(--card-2);border-radius:12px;margin-bottom:10px;padding:10px 12px}
-  tbody td{display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;padding:6px 0}
-  tbody td::before{content:attr(data-label);color:var(--ink-2);font-size:11px;text-transform:uppercase;font-weight:700;flex:none}
+  tbody tr{display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:12px;padding:12px 14px}
+  tbody tr:hover{background:var(--card)}
+  tbody td{display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;padding:7px 0;text-align:right}
+  tbody td::before{content:attr(data-label);color:var(--ink-2);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;flex:none;text-align:left}
   tbody td:empty{display:none}
-  tbody td.td-foto{display:block;padding-bottom:8px}
+  tbody td.td-foto{display:block;padding-bottom:10px}
   tbody td.td-foto::before{display:none}
-  tbody td.row-actions{justify-content:flex-end}
+  tbody td.td-foto img{width:100%;height:130px;border-radius:12px}
+  /* El nombre del producto o del cliente es el título de la tarjeta */
+  tbody td[data-label="Producto"]:first-child,tbody td.td-foto+td,tbody td[data-label="Cliente"]{display:block;text-align:left;padding-bottom:10px}
+  tbody td[data-label="Producto"]:first-child::before,tbody td.td-foto+td::before,tbody td[data-label="Cliente"]::before{display:none}
+  tbody td.td-foto+td b,tbody td[data-label="Cliente"] b,tbody td[data-label="Producto"]:first-child{font-family:var(--font-head);font-size:16.5px}
+  tbody td.row-actions{justify-content:flex-end;flex-wrap:wrap;gap:6px;padding-top:12px;margin-top:4px;border-top:1px solid var(--line)}
   tbody td.row-actions::before{display:none}
+  .row-actions button{height:40px;padding:0 14px}
+  .row-actions button+button{margin-left:0}
 }
+/* Logo de la tienda (mismo efecto que en el catálogo) */
+.hdr-logo{position:relative;flex:none;display:block;isolation:isolate;transform:rotate(-5deg);animation:logoTambalea 5s ease-in-out infinite}
+.hdr-logo img{display:block;height:46px;width:auto}
+.hdr-logo::before{content:'';position:absolute;inset:-18% -14%;z-index:-1;border-radius:50%;filter:blur(10px);opacity:.45;background:radial-gradient(ellipse 55% 70% at 28% 50%,rgba(168,176,188,.9),transparent 75%),radial-gradient(ellipse 55% 70% at 72% 50%,rgba(255,206,40,.9),transparent 75%);animation:logoPalpita 2.4s ease-in-out infinite}
+.hdr-logo.grande img{height:84px}
+#loginGate .hdr-logo{margin-bottom:8px}
+@keyframes logoPalpita{50%{opacity:.75;transform:scale(1.08)}}
+@keyframes logoTambalea{0%,100%{transform:rotate(-5deg)}25%{transform:rotate(-5.8deg)}75%{transform:rotate(-4.2deg)}}
+@media(prefers-reduced-motion:reduce){.hdr-logo,.hdr-logo::before{animation:none}}
+/* Avisos dentro del panel (reemplazan confirm/prompt del navegador) */
+#dlgAviso{margin:auto;border:0;padding:22px 20px 18px;border-radius:16px;max-width:380px;width:calc(100% - 32px);background:var(--card);color:var(--ink);box-shadow:0 24px 60px rgba(0,0,0,.6);text-align:center}
+#dlgAviso::backdrop{background:rgba(0,0,0,.6)}
+#dlgAviso svg{width:40px;height:40px;color:#e0a100;margin:0 auto 6px;display:block}
+#dlgAviso[data-tipo="peligro"] svg{color:var(--red)}
+#dlgAviso h2{font-size:20px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px}
+#dlgAviso p{font-size:16px;font-weight:600;line-height:1.5}
+#dlgAvisoCampo{width:100%;height:44px;margin-top:14px;padding:0 12px;border-radius:10px;background:var(--card-2);border:1px solid var(--line);font-size:16px}
+.dlg-acciones{display:flex;gap:10px;margin-top:18px}
+.dlg-acciones button{flex:1;height:46px;border-radius:10px;font-weight:700;font-size:14.5px}
+.dlg-sec{background:var(--card-2);border:1px solid var(--line)}
+.dlg-pri{background:var(--red);color:#fff}
 </style>
 </head>
 <body>
-<div id="loginGate" class="wrap">
-  <b style="font-size:22px">Panel del Taller GB</b>
+<div id="loginGate"><div class="login-card">
+  <span class="hdr-logo grande"><img src="assets/logo-gb-motoparts.png" alt="GB MotoParts" width="141" height="84"></span>
+  <h1>Panel de administración</h1>
   <p>Inicia sesión con la cuenta de Google autorizada para administrar el inventario.</p>
   <button class="btn primary" id="btnLogin">Entrar con Google</button>
   <p id="loginMsg" class="hidden" style="color:#F87171"></p>
-</div>
+</div></div>
 
 <div id="panel" class="wrap hidden">
   <header>
-    <b>🔧 Panel del Taller</b>
-    <div style="display:flex;gap:8px;align-items:center">
-      <button class="btn ghost" id="btnDispositivo" style="font-size:12.5px" title="Nombre con el que se identifican los cambios hechos desde este dispositivo"></button>
-      <button class="btn ghost" id="btnLogout">Cerrar sesión</button>
+    <span class="hdr-logo"><img src="assets/logo-gb-motoparts.png" alt="GB MotoParts" width="77" height="46"></span>
+    <div class="hdr-acciones">
+      <button class="btn ghost" id="btnDispositivo" title="Nombre con el que se identifican los cambios hechos desde este dispositivo"></button>
+      <button class="btn ghost" id="btnLogout" aria-label="Cerrar sesión"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg><span class="txt-largo">Cerrar sesión</span></button>
     </div>
   </header>
 
-  <div class="tabs">
-    <button class="tab-btn on" data-tab="inventario">📦 Inventario</button>
-    <button class="tab-btn" data-tab="pedidos">🧾 Confirmar pagos</button>
-    <button class="tab-btn" data-tab="ventas">💰 Productos vendidos</button>
-    <button class="tab-btn" data-tab="citas">📅 Citas</button>
-    <button class="tab-btn" data-tab="clientes">👤 Clientes</button>
-    <button class="tab-btn" data-tab="pago">💳 Config. de pago</button>
+  <div class="tabs" role="tablist" aria-label="Secciones del panel">
+    <button class="tab-btn on" data-tab="inventario"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>Inventario</span></button>
+    <button class="tab-btn" data-tab="pedidos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span>Confirmar pagos</span></button>
+    <button class="tab-btn" data-tab="ventas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><span>Productos vendidos</span></button>
+    <button class="tab-btn" data-tab="citas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Citas</span></button>
+    <button class="tab-btn" data-tab="clientes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg><span>Clientes</span></button>
+    <button class="tab-btn" data-tab="pago"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6.5 15h4"/></svg><span>Config. de pago</span></button>
   </div>
 
-  <nav class="bottom-nav">
-    <button class="tab-btn on" data-tab="inventario"><span class="ico">📦</span>Inventario</button>
-    <button class="tab-btn" data-tab="pedidos"><span class="ico">🧾</span>Pagos</button>
-    <button class="tab-btn" data-tab="ventas"><span class="ico">💰</span>Ventas</button>
-    <button class="tab-btn" data-tab="citas"><span class="ico">📅</span>Citas</button>
-    <button class="tab-btn" data-tab="clientes"><span class="ico">👤</span>Clientes</button>
-    <button class="tab-btn" data-tab="pago"><span class="ico">💳</span>Pago</button>
+  <nav class="bottom-nav" aria-label="Secciones del panel">
+    <button class="tab-btn on" data-tab="inventario"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>Inventario</span></button>
+    <button class="tab-btn" data-tab="pedidos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span>Pagos</span></button>
+    <button class="tab-btn" data-tab="ventas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><span>Ventas</span></button>
+    <button class="tab-btn" data-tab="citas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Citas</span></button>
+    <button class="tab-btn" data-tab="clientes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg><span>Clientes</span></button>
+    <button class="tab-btn" data-tab="pago"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6.5 15h4"/></svg><span>Pago</span></button>
   </nav>
-  <button class="fab" id="btnFab" aria-label="Agregar producto">+</button>
+  <button class="fab" id="btnFab" aria-label="Agregar producto"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 
   <div class="tab-panel" id="panel-inventario">
-  <button class="btn primary" id="btnNuevoProducto" style="margin-bottom:16px">➕ Agregar producto</button>
+  <button class="btn primary" id="btnNuevoProducto" style="margin-bottom:18px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Agregar producto</button>
 
   <form id="formProducto" class="card hidden">
     <input type="hidden" id="f-id">
@@ -201,7 +296,7 @@ table{min-width:560px}
   </div>
 
   <div class="tab-panel hidden" id="panel-pedidos">
-  <p style="color:var(--ink-2);font-size:13px;margin-bottom:12px">Pedidos pendientes de pago. Al confirmar el pago, el stock de cada producto se descuenta automáticamente.</p>
+  <p class="tab-intro">Pedidos pendientes de pago. Al confirmar el pago, el stock de cada producto se descuenta automáticamente.</p>
   <div class="card">
     <table>
       <thead><tr><th>Cliente</th><th>Pedido</th><th>Total</th><th>Estado</th><th></th></tr></thead>
@@ -229,7 +324,7 @@ table{min-width:560px}
   </div>
 
   <div class="tab-panel hidden" id="panel-clientes">
-  <p style="color:var(--ink-2);font-size:13px;margin-bottom:12px">Cuentas de clientes (nombre + WhatsApp + PIN, o Google). Puedes restablecer el PIN si el cliente lo olvida.</p>
+  <p class="tab-intro">Cuentas de clientes (nombre + WhatsApp + PIN, o Google). Puedes restablecer el PIN si el cliente lo olvida.</p>
   <div class="card">
     <table>
       <thead><tr><th>Cliente</th><th>Método</th><th>Estado</th><th></th></tr></thead>
@@ -240,7 +335,7 @@ table{min-width:560px}
 
   <div class="tab-panel hidden" id="panel-pago">
   <form id="formPago" class="card">
-    <p style="color:var(--ink-2);font-size:13px;margin-bottom:10px">
+    <p class="tab-intro">
       Pega la trama de tu "Mi QR" de Yape (empieza con <code>000201</code>) o sube una foto/captura de ese QR y la leo automáticamente.
       Con esto, cada pedido genera un QR nuevo con el monto exacto ya puesto.
     </p>
@@ -282,21 +377,53 @@ const loginMsg = document.getElementById('loginMsg');
 let currentItems = [];
 let motosSeleccionadas = new Set();
 
+// Avisos dentro del panel (reemplazan confirm/prompt del navegador).
+// Resuelve true/false; con `campo` (texto inicial) resuelve el texto escrito o null.
+function preguntar({ titulo, texto, si = 'Aceptar', no = 'Cancelar', tipo = 'aviso', campo }){
+  const dlg = document.getElementById('dlgAviso');
+  const bSi = document.getElementById('dlgAvisoSi'), bNo = document.getElementById('dlgAvisoNo');
+  const input = document.getElementById('dlgAvisoCampo');
+  const conCampo = campo !== undefined;
+  dlg.dataset.tipo = tipo;
+  document.getElementById('dlgAvisoTitulo').textContent = titulo;
+  document.getElementById('dlgAvisoTexto').textContent = texto;
+  bSi.textContent = si; bNo.textContent = no;
+  input.hidden = !conCampo; input.value = conCampo ? campo : '';
+  dlg.showModal(); (conCampo ? input : bSi).focus();
+  return new Promise((ok) => {
+    const fin = (v) => { bSi.onclick = bNo.onclick = dlg.onclose = dlg.onclick = input.onkeydown = null; if (dlg.open) dlg.close(); ok(v); };
+    const aceptar = () => fin(conCampo ? input.value : true);
+    bSi.onclick = aceptar;
+    bNo.onclick = () => fin(conCampo ? null : false);
+    dlg.onclose = () => fin(conCampo ? null : false);
+    dlg.onclick = (e) => { if (e.target === dlg) fin(conCampo ? null : false); };
+    input.onkeydown = (e) => { if (e.key === 'Enter') aceptar(); };
+  });
+}
+const confirmar = (titulo, texto, si) => preguntar({ titulo, texto, si, tipo: 'peligro' });
+
 // ---- Nombre del dispositivo (para saber desde dónde se hizo cada cambio) ----
 const DISPOSITIVO_KEY = 'gb_dispositivo';
 function obtenerDispositivo(){
   return localStorage.getItem(DISPOSITIVO_KEY) || '';
 }
-function pedirNombreDispositivo(){
+async function pedirNombreDispositivo(){
   const actual = obtenerDispositivo();
-  const nombre = prompt('¿Cómo se llama este dispositivo? (ej. "Mostrador", "Celular Ana")', actual);
+  const nombre = await preguntar({ titulo: 'Nombre del dispositivo', texto: '¿Cómo se llama este dispositivo? (ej. "Mostrador", "Celular Ana")', si: 'Guardar', campo: actual });
   if (nombre && nombre.trim()) {
     localStorage.setItem(DISPOSITIVO_KEY, nombre.trim());
     actualizarBotonDispositivo();
   }
 }
+const ICO_DISP = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/></svg>';
+const ICO_EDITAR = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+const ICO_BORRAR = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const disp = (d) => d ? `<span class="disp">${ICO_DISP}${esc(d)}</span>` : '';
 function actualizarBotonDispositivo(){
-  document.getElementById('btnDispositivo').textContent = '📱 ' + (obtenerDispositivo() || 'Nombrar dispositivo');
+  const b = document.getElementById('btnDispositivo');
+  b.innerHTML = ICO_DISP;
+  b.append(obtenerDispositivo() || 'Nombrar dispositivo');
 }
 document.getElementById('btnDispositivo').onclick = pedirNombreDispositivo;
 actualizarBotonDispositivo();
@@ -472,7 +599,7 @@ function editarProducto(id){
 }
 
 async function borrarProducto(id){
-  if (!confirm('¿Eliminar este producto del inventario?')) return;
+  if (!await confirmar('Eliminar producto', '¿Eliminar este producto del inventario?', 'Eliminar')) return;
   try { await eliminarProducto(id); mostrarToast('Producto eliminado'); }
   catch (err) { mostrarToast('Error al eliminar: ' + err.message); }
 }
@@ -487,13 +614,13 @@ function renderTabla(items){
   tbody.innerHTML = items.map(p => `
     <tr>
       <td class="td-foto">${p.foto ? `<img src="${p.foto}" alt="">` : ''}</td>
-      <td data-label="Producto">${p.nombre || ''}<br><small style="color:var(--ink-2)">${p.sku || ''}${p.dispositivo ? ` · 📱 ${p.dispositivo}` : ''}</small></td>
-      <td data-label="Categoría">${p.categoria || ''}</td>
-      <td data-label="Precio">S/ ${(p.precio ?? 0).toFixed(2)}</td>
-      <td data-label="Stock" class="${(p.stock ?? 0) <= 0 ? 'stock-0' : ''}">${p.stock ?? 0}</td>
+      <td data-label="Producto"><b>${p.nombre || ''}</b><br><small>${p.sku || ''}${p.sku && p.dispositivo ? ' · ' : ''}${disp(p.dispositivo)}</small></td>
+      <td data-label="Categoría"><span class="cat">${p.categoria || ''}</span></td>
+      <td data-label="Precio" class="num">S/ ${(p.precio ?? 0).toFixed(2)}</td>
+      <td data-label="Stock"><span class="badge ${(p.stock ?? 0) <= 0 ? 'bad' : (p.stock ?? 0) <= 3 ? 'warn' : 'ok'}">${(p.stock ?? 0) <= 0 ? 'Agotado' : p.stock}</span></td>
       <td class="row-actions">
-        <button onclick="window.__editar('${p.id}')">Editar</button>
-        <button onclick="window.__borrar('${p.id}')">Eliminar</button>
+        <button onclick="window.__editar('${p.id}')">${ICO_EDITAR}Editar</button>
+        <button class="peligro" onclick="window.__borrar('${p.id}')">${ICO_BORRAR}Eliminar</button>
       </td>
     </tr>`).join('');
 }
@@ -549,15 +676,15 @@ function renderPedidos(pedidos){
     tbody.innerHTML = pedidos.map(p => {
       const resumen = (p.items || []).map(it => `${it.cantidad}× ${it.nombre}`).join(', ');
       const accionEstado = p.estado === 'Pendiente'
-        ? `<button class="btn ok" style="height:30px;font-size:12.5px;padding:0 10px" onclick="window.__confirmarPago('${p.id}')">✓ Confirmar pago</button>`
+        ? `<button class="btn ok chico" onclick="window.__confirmarPago('${p.id}')"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Confirmar pago</button>`
         : `<select onchange="window.__cambiarEstado('${p.id}', this.value)">${ESTADOS_PEDIDO_POST_PAGO.map(e => `<option value="${e}" ${e === p.estado ? 'selected' : ''}>${e}</option>`).join('')}</select>`;
       return `
       <tr>
-        <td data-label="Cliente">${p.cliente || ''}<br><small style="color:var(--ink-2)">${p.telefono || ''}</small></td>
+        <td data-label="Cliente"><b>${p.cliente || ''}</b><br><small>${p.telefono || ''}</small></td>
         <td data-label="Pedido">${resumen}</td>
-        <td data-label="Total">S/ ${(p.total ?? 0).toFixed(2)}</td>
-        <td data-label="Estado">${accionEstado}${p.dispositivo ? `<br><small style="color:var(--ink-2)">📱 ${p.dispositivo}</small>` : ''}</td>
-        <td class="row-actions"><button onclick="window.__borrarPedido('${p.id}')">Eliminar</button></td>
+        <td data-label="Total" class="num">S/ ${(p.total ?? 0).toFixed(2)}</td>
+        <td data-label="Estado">${accionEstado}${p.dispositivo ? `<br><small>${disp(p.dispositivo)}</small>` : ''}</td>
+        <td class="row-actions"><button class="peligro" onclick="window.__borrarPedido('${p.id}')">${ICO_BORRAR}Eliminar</button></td>
       </tr>`;
     }).join('');
   }
@@ -567,7 +694,7 @@ function renderPedidos(pedidos){
 window.__confirmarPago = async (id) => {
   const pedido = pedidosActuales.find(p => p.id === id);
   if (!pedido) return;
-  if (!confirm('¿Confirmar el pago de este pedido? Se descontará el stock vendido.')) return;
+  if (!await preguntar({ titulo: 'Confirmar pago', texto: '¿Confirmar el pago de este pedido? Se descontará el stock vendido.', si: 'Confirmar pago' })) return;
   try { await confirmarPagoPedido(pedido, obtenerDispositivo()); mostrarToast('Pago confirmado y stock descontado'); }
   catch (err) { mostrarToast('Error: ' + err.message); }
 };
@@ -576,7 +703,7 @@ window.__cambiarEstado = async (id, estado) => {
   catch (err) { mostrarToast('Error: ' + err.message); }
 };
 window.__borrarPedido = async (id) => {
-  if (!confirm('¿Eliminar este pedido?')) return;
+  if (!await confirmar('Eliminar pedido', '¿Eliminar este pedido?', 'Eliminar')) return;
   try { await eliminarPedido(id); mostrarToast('Pedido eliminado'); }
   catch (err) { mostrarToast('Error: ' + err.message); }
 };
@@ -603,8 +730,8 @@ function renderVentas(pedidos){
     .map(([nombre, { unidades, total }]) => `
     <tr>
       <td data-label="Producto">${nombre}</td>
-      <td data-label="Unidades">${unidades}</td>
-      <td data-label="Total">S/ ${total.toFixed(2)}</td>
+      <td data-label="Unidades" class="num">${unidades}</td>
+      <td data-label="Total" class="num">S/ ${total.toFixed(2)}</td>
     </tr>`).join('');
 }
 
@@ -622,11 +749,11 @@ function renderCitas(citas){
     const opciones = ESTADOS_CITA.map(e => `<option value="${e}" ${e === c.estado ? 'selected' : ''}>${e}</option>`).join('');
     return `
     <tr>
-      <td data-label="Cliente">${c.cliente || ''}<br><small style="color:var(--ink-2)">${c.telefono || ''}</small></td>
-      <td data-label="Servicio">${c.servicio || ''}<br><small style="color:var(--ink-2)">S/ ${(c.precio ?? 0).toFixed(2)}</small></td>
+      <td data-label="Cliente"><b>${c.cliente || ''}</b><br><small>${c.telefono || ''}</small></td>
+      <td data-label="Servicio">${c.servicio || ''}<br><small>S/ ${(c.precio ?? 0).toFixed(2)}</small></td>
       <td data-label="Fecha">${c.fecha || ''} · ${c.hora || ''}</td>
-      <td data-label="Estado"><select onchange="window.__cambiarEstadoCita('${c.id}', this.value)">${opciones}</select>${c.dispositivo ? `<br><small style="color:var(--ink-2)">📱 ${c.dispositivo}</small>` : ''}</td>
-      <td class="row-actions"><button onclick="window.__borrarCita('${c.id}')">Eliminar</button></td>
+      <td data-label="Estado"><select onchange="window.__cambiarEstadoCita('${c.id}', this.value)">${opciones}</select>${c.dispositivo ? `<br><small>${disp(c.dispositivo)}</small>` : ''}</td>
+      <td class="row-actions"><button class="peligro" onclick="window.__borrarCita('${c.id}')">${ICO_BORRAR}Eliminar</button></td>
     </tr>`;
   }).join('');
 }
@@ -636,7 +763,7 @@ window.__cambiarEstadoCita = async (id, estado) => {
   catch (err) { mostrarToast('Error: ' + err.message); }
 };
 window.__borrarCita = async (id) => {
-  if (!confirm('¿Eliminar esta cita?')) return;
+  if (!await confirmar('Eliminar cita', '¿Eliminar esta cita?', 'Eliminar')) return;
   try { await eliminarCita(id); mostrarToast('Cita eliminada'); }
   catch (err) { mostrarToast('Error: ' + err.message); }
 };
@@ -651,28 +778,28 @@ function renderClientes(clientes){
   }
   tbody.innerHTML = clientes.map(c => {
     const estado = !c.pinSet
-      ? '<span style="color:#F6C244">Sin PIN (pendiente)</span>'
+      ? '<span class="badge warn">Sin PIN</span>'
       : c.resetRequested
-        ? '<span style="color:#F87171">🔔 Solicitó restablecer PIN</span>'
+        ? '<span class="badge bad">Pide restablecer PIN</span>'
         : c.failedAttempts > 0
-          ? `<span style="color:var(--ink-2)">${c.failedAttempts} intento(s) fallido(s)</span>`
-          : '<span style="color:#34D399">OK</span>';
+          ? `<span class="badge">${c.failedAttempts} intento(s) fallido(s)</span>`
+          : '<span class="badge ok">Activa</span>';
     return `
     <tr>
-      <td data-label="Cliente">${c.nombre || ''}<br><small style="color:var(--ink-2)">${c.telefono}</small></td>
+      <td data-label="Cliente"><b>${c.nombre || ''}</b><br><small>${c.telefono}</small></td>
       <td data-label="Método">${c.metodo === 'google' ? 'Google' : 'PIN'}</td>
       <td data-label="Estado">${estado}</td>
       <td class="row-actions">
         ${c.metodo === 'pin' ? `<button onclick="window.__restablecerPin('${c.telefono}')">Restablecer PIN</button>` : ''}
         ${c.resetRequested ? `<button onclick="window.__limpiarSolicitud('${c.telefono}')">Marcar atendido</button>` : ''}
-        <button onclick="window.__eliminarCliente('${c.telefono}')">Eliminar</button>
+        <button class="peligro" onclick="window.__eliminarCliente('${c.telefono}')">${ICO_BORRAR}Eliminar</button>
       </td>
     </tr>`;
   }).join('');
 }
 
 window.__restablecerPin = async (telefono) => {
-  if (!confirm('¿Restablecer el PIN de este cliente? Deberá crear uno nuevo en su próximo ingreso.')) return;
+  if (!await preguntar({ titulo: 'Restablecer PIN', texto: '¿Restablecer el PIN de este cliente? Deberá crear uno nuevo en su próximo ingreso.', si: 'Restablecer' })) return;
   try { await restablecerPinCliente(telefono); mostrarToast('PIN restablecido'); }
   catch (err) { mostrarToast('Error: ' + err.message); }
 };
@@ -683,7 +810,7 @@ window.__limpiarSolicitud = async (telefono) => {
 };
 
 window.__eliminarCliente = async (telefono) => {
-  if (!confirm('¿Eliminar esta cuenta de cliente? El cliente deberá crear una cuenta nueva para volver a comprar.')) return;
+  if (!await confirmar('Eliminar cuenta', '¿Eliminar esta cuenta de cliente? El cliente deberá crear una cuenta nueva para volver a comprar.', 'Eliminar')) return;
   try { await eliminarCliente(telefono); mostrarToast('Cuenta eliminada'); }
   catch (err) { mostrarToast('Error: ' + err.message); }
 };
@@ -697,5 +824,15 @@ function mostrarToast(msg){
   toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
 }
 </script>
+<dialog id="dlgAviso" aria-labelledby="dlgAvisoTitulo">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+  <h2 id="dlgAvisoTitulo"></h2>
+  <p id="dlgAvisoTexto"></p>
+  <input id="dlgAvisoCampo" aria-labelledby="dlgAvisoTexto" maxlength="40">
+  <div class="dlg-acciones">
+    <button type="button" class="dlg-sec" id="dlgAvisoNo"></button>
+    <button type="button" class="dlg-pri" id="dlgAvisoSi"></button>
+  </div>
+</dialog>
 </body>
 </html>
