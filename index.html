@@ -410,7 +410,8 @@ function moverBuscadorAlHeader(dentro){
     spacer.before(buscador);
     spacer.style.display = 'none';
   }
-  Flip.from(state, { duration: .6, ease: 'power2.inOut', absolute: true, scale: true, onUpdate: actualizarAltoHeader });
+  actualizarAltoHeader(true);
+  Flip.from(state, { duration: .6, ease: 'power2.inOut', absolute: true, scale: true, onComplete: actualizarAltoHeader });
 }
 
 // Fusiona los botones de acción hacia el icono de 3 rayas (o los despliega de vuelta),
@@ -507,8 +508,9 @@ function marcarActivo(){
 
   Flip.from(state, { duration: .6, ease: 'power2.inOut', absolute: true, scale: true });
 }
-function actualizarAltoHeader(){
-  const tope = document.getElementById('buscador').getBoundingClientRect().bottom;
+function actualizarAltoHeader(forzar){
+  if (!forzar && gsap.isTweening(document.getElementById('buscador'))) return;
+  const tope = document.querySelector('header').getBoundingClientRect().bottom;
   document.documentElement.style.setProperty('--hdr-h', tope + 'px');
 }
 actualizarAltoHeader();
