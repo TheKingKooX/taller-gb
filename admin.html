@@ -422,6 +422,8 @@ const ICO_DISP = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x=
 const ICO_EDITAR = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
 const ICO_BORRAR = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Texto como argumento de un onclick: JSON lo vuelve literal de JS y esc() lo protege dentro del atributo.
+const arg = (v) => esc(JSON.stringify(String(v ?? '')));
 const disp = (d) => d ? `<span class="disp">${ICO_DISP}${esc(d)}</span>` : '';
 function actualizarBotonDispositivo(){
   const b = document.getElementById('btnDispositivo');
@@ -616,14 +618,14 @@ function renderTabla(items){
   }
   tbody.innerHTML = items.map(p => `
     <tr>
-      <td class="td-foto">${p.foto ? `<img src="${p.foto}" alt="">` : ''}</td>
-      <td data-label="Producto"><b>${p.nombre || ''}</b><br><small>${p.sku || ''}${p.sku && p.dispositivo ? ' · ' : ''}${disp(p.dispositivo)}</small></td>
-      <td data-label="Categoría"><span class="cat">${p.categoria || ''}</span></td>
+      <td class="td-foto">${p.foto ? `<img src="${esc(p.foto)}" alt="">` : ''}</td>
+      <td data-label="Producto"><b>${esc(p.nombre)}</b><br><small>${esc(p.sku)}${p.sku && p.dispositivo ? ' · ' : ''}${disp(p.dispositivo)}</small></td>
+      <td data-label="Categoría"><span class="cat">${esc(p.categoria)}</span></td>
       <td data-label="Precio" class="num">S/ ${(p.precio ?? 0).toFixed(2)}</td>
-      <td data-label="Stock"><span class="badge ${(p.stock ?? 0) <= 0 ? 'bad' : (p.stock ?? 0) <= 3 ? 'warn' : 'ok'}">${(p.stock ?? 0) <= 0 ? 'Agotado' : p.stock}</span></td>
+      <td data-label="Stock"><span class="badge ${(p.stock ?? 0) <= 0 ? 'bad' : (p.stock ?? 0) <= 3 ? 'warn' : 'ok'}">${(p.stock ?? 0) <= 0 ? 'Agotado' : esc(p.stock)}</span></td>
       <td class="row-actions">
-        <button onclick="window.__editar('${p.id}')">${ICO_EDITAR}Editar</button>
-        <button class="peligro" onclick="window.__borrar('${p.id}')">${ICO_BORRAR}Eliminar</button>
+        <button onclick="window.__editar(${arg(p.id)})">${ICO_EDITAR}Editar</button>
+        <button class="peligro" onclick="window.__borrar(${arg(p.id)})">${ICO_BORRAR}Eliminar</button>
       </td>
     </tr>`).join('');
 }
@@ -677,17 +679,17 @@ function renderPedidos(pedidos){
     tbody.innerHTML = '<tr><td colspan="5" style="color:var(--ink-2)">Aún no hay pedidos.</td></tr>';
   } else {
     tbody.innerHTML = pedidos.map(p => {
-      const resumen = (p.items || []).map(it => `${it.cantidad}× ${it.nombre}`).join(', ');
+      const resumen = (p.items || []).map(it => `${esc(it.cantidad)}× ${esc(it.nombre)}`).join(', ');
       const accionEstado = p.estado === 'Pendiente'
-        ? `<button class="btn ok chico" onclick="window.__confirmarPago('${p.id}')"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Confirmar pago</button>`
-        : `<select onchange="window.__cambiarEstado('${p.id}', this.value)">${ESTADOS_PEDIDO_POST_PAGO.map(e => `<option value="${e}" ${e === p.estado ? 'selected' : ''}>${e}</option>`).join('')}</select>`;
+        ? `<button class="btn ok chico" onclick="window.__confirmarPago(${arg(p.id)})"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Confirmar pago</button>`
+        : `<select onchange="window.__cambiarEstado(${arg(p.id)}, this.value)">${ESTADOS_PEDIDO_POST_PAGO.map(e => `<option value="${e}" ${e === p.estado ? 'selected' : ''}>${e}</option>`).join('')}</select>`;
       return `
       <tr>
-        <td data-label="Cliente"><b>${p.cliente || ''}</b><br><small>${p.telefono || ''}</small></td>
+        <td data-label="Cliente"><b>${esc(p.cliente)}</b><br><small>${esc(p.telefono)}</small></td>
         <td data-label="Pedido">${resumen}</td>
-        <td data-label="Total" class="num">S/ ${(p.total ?? 0).toFixed(2)}</td>
+        <td data-label="Total" class="num">S/ ${Number(p.total ?? 0).toFixed(2)}</td>
         <td data-label="Estado">${accionEstado}${p.dispositivo ? `<br><small>${disp(p.dispositivo)}</small>` : ''}</td>
-        <td class="row-actions"><button class="peligro" onclick="window.__borrarPedido('${p.id}')">${ICO_BORRAR}Eliminar</button></td>
+        <td class="row-actions"><button class="peligro" onclick="window.__borrarPedido(${arg(p.id)})">${ICO_BORRAR}Eliminar</button></td>
       </tr>`;
     }).join('');
   }
@@ -732,8 +734,8 @@ function renderVentas(pedidos){
     .sort((a, b) => b[1].unidades - a[1].unidades)
     .map(([nombre, { unidades, total }]) => `
     <tr>
-      <td data-label="Producto">${nombre}</td>
-      <td data-label="Unidades" class="num">${unidades}</td>
+      <td data-label="Producto">${esc(nombre)}</td>
+      <td data-label="Unidades" class="num">${esc(unidades)}</td>
       <td data-label="Total" class="num">S/ ${total.toFixed(2)}</td>
     </tr>`).join('');
 }
@@ -752,11 +754,11 @@ function renderCitas(citas){
     const opciones = ESTADOS_CITA.map(e => `<option value="${e}" ${e === c.estado ? 'selected' : ''}>${e}</option>`).join('');
     return `
     <tr>
-      <td data-label="Cliente"><b>${c.cliente || ''}</b><br><small>${c.telefono || ''}</small></td>
-      <td data-label="Servicio">${c.servicio || ''}<br><small>S/ ${(c.precio ?? 0).toFixed(2)}</small></td>
-      <td data-label="Fecha">${c.fecha || ''} · ${c.hora || ''}</td>
-      <td data-label="Estado"><select onchange="window.__cambiarEstadoCita('${c.id}', this.value)">${opciones}</select>${c.dispositivo ? `<br><small>${disp(c.dispositivo)}</small>` : ''}</td>
-      <td class="row-actions"><button class="peligro" onclick="window.__borrarCita('${c.id}')">${ICO_BORRAR}Eliminar</button></td>
+      <td data-label="Cliente"><b>${esc(c.cliente)}</b><br><small>${esc(c.telefono)}</small></td>
+      <td data-label="Servicio">${esc(c.servicio)}<br><small>S/ ${Number(c.precio ?? 0).toFixed(2)}</small></td>
+      <td data-label="Fecha">${esc(c.fecha)} · ${esc(c.hora)}</td>
+      <td data-label="Estado"><select onchange="window.__cambiarEstadoCita(${arg(c.id)}, this.value)">${opciones}</select>${c.dispositivo ? `<br><small>${disp(c.dispositivo)}</small>` : ''}</td>
+      <td class="row-actions"><button class="peligro" onclick="window.__borrarCita(${arg(c.id)})">${ICO_BORRAR}Eliminar</button></td>
     </tr>`;
   }).join('');
 }
@@ -785,17 +787,17 @@ function renderClientes(clientes){
       : c.resetRequested
         ? '<span class="badge bad">Pide restablecer PIN</span>'
         : c.failedAttempts > 0
-          ? `<span class="badge">${c.failedAttempts} intento(s) fallido(s)</span>`
+          ? `<span class="badge">${esc(c.failedAttempts)} intento(s) fallido(s)</span>`
           : '<span class="badge ok">Activa</span>';
     return `
     <tr>
-      <td data-label="Cliente"><b>${c.nombre || ''}</b><br><small>${c.telefono}</small></td>
+      <td data-label="Cliente"><b>${esc(c.nombre)}</b><br><small>${esc(c.telefono)}</small></td>
       <td data-label="Método">${c.metodo === 'google' ? 'Google' : 'PIN'}</td>
       <td data-label="Estado">${estado}</td>
       <td class="row-actions">
-        ${c.metodo === 'pin' ? `<button onclick="window.__restablecerPin('${c.telefono}')">Restablecer PIN</button>` : ''}
-        ${c.resetRequested ? `<button onclick="window.__limpiarSolicitud('${c.telefono}')">Marcar atendido</button>` : ''}
-        <button class="peligro" onclick="window.__eliminarCliente('${c.telefono}')">${ICO_BORRAR}Eliminar</button>
+        ${c.metodo === 'pin' ? `<button onclick="window.__restablecerPin(${arg(c.telefono)})">Restablecer PIN</button>` : ''}
+        ${c.resetRequested ? `<button onclick="window.__limpiarSolicitud(${arg(c.telefono)})">Marcar atendido</button>` : ''}
+        <button class="peligro" onclick="window.__eliminarCliente(${arg(c.telefono)})">${ICO_BORRAR}Eliminar</button>
       </td>
     </tr>`;
   }).join('');
