@@ -139,6 +139,7 @@ body.buscando .btn-cerrar-busq{display:block}
 .stepper-card{flex:1;height:40px;border-radius:8px;background:var(--red);display:flex;align-items:center;justify-content:space-between;color:#fff;font-weight:800;overflow:hidden}
 .stepper-card button{width:36px;height:100%;font-size:17px;display:flex;align-items:center;justify-content:center}
 .stepper-card span{font-size:14px}
+.stepper-card button:disabled,.qty-ctrl button:disabled{opacity:.35;cursor:not-allowed}
 .vacio{grid-column:1/-1;text-align:center;color:var(--ink-2);padding:50px 10px;font-size:14px}
 footer{text-align:center;color:var(--ink-2);font-size:12px;padding:20px 0 90px}
 
@@ -708,10 +709,7 @@ function cerrarBusqueda(limpiar){
 function renderSugerencias(){
   if (!document.body.classList.contains('buscando')) return;
   cajaSug.hidden = false; sugActiva = -1;
-  if (!normalizar(texto)) {
-    cajaSug.innerHTML = '<div class="sug-vacio">Escribe lo que necesitas: <b>llanta</b>, <b>aceite</b>, <b>pastillas</b>, <b>batería</b>… Te mostramos coincidencias mientras escribes.</div>';
-    return;
-  }
+  if (!normalizar(texto)) { cajaSug.hidden = true; cajaSug.innerHTML = ''; return; }
   const { resultados, comoSinonimo } = buscarProductos(texto);
   if (!resultados.length) {
     cajaSug.innerHTML = `<div class="sug-vacio">No encontramos «${esc(texto)}». Prueba con otra palabra o consúltanos por WhatsApp.</div>`;
@@ -829,7 +827,7 @@ function render(){
     const acciones = sinStock
       ? `<button class="btn-agregar" disabled>Sin stock</button>`
       : enCarrito
-        ? `<div class="stepper-card"><button data-menos="${p.id}" aria-label="Quitar uno">${ICONO_MENOS}</button><span>${enCarrito}</span><button data-mas="${p.id}" aria-label="Agregar uno">${ICONO_MAS}</button></div>`
+        ? `<div class="stepper-card"><button data-menos="${p.id}" aria-label="Quitar uno">${ICONO_MENOS}</button><span>${enCarrito}</span><button data-mas="${p.id}" ${enCarrito >= p.stock ? 'disabled title="No hay más unidades disponibles"' : ''} aria-label="Agregar uno">${ICONO_MAS}</button></div>`
         : `<button class="btn-agregar" data-add="${p.id}">Agregar</button>`;
     return `
     <div class="card" data-ver="${p.id}">
@@ -875,7 +873,7 @@ function abrirDetalle(id){
     ${(p.motos || []).length ? `<p class="aviso" style="margin-top:10px">Compatible con:</p><div class="detalle-motos">${p.motos.map(m => `<span>${m}</span>`).join('')}</div>` : ''}
     <div class="detalle-acciones">
       <a class="btn-wa-mini" ${sinStock ? 'disabled' : ''} href="${linkWhatsapp(p)}" target="_blank" rel="noopener" aria-label="Consultar ${p.nombre} por WhatsApp">${ICONO_WA}</a>
-      <button class="btn-agregar" ${sinStock ? 'disabled' : ''} data-add-detalle="${p.id}">${sinStock ? 'Sin stock' : 'Agregar al pedido'}</button>
+      <button class="btn-agregar" ${sinStock || (carrito[p.id] || 0) >= stockDe(p.id) ? 'disabled' : ''} data-add-detalle="${p.id}">${sinStock ? 'Sin stock' : (carrito[p.id] || 0) >= stockDe(p.id) ? 'Ya tienes todo el stock en tu pedido' : 'Agregar al pedido'}</button>
     </div>`;
   detalleId = id;
   const pos = ordenVisibles.indexOf(id);
@@ -968,16 +966,27 @@ function guardarCarrito(){
   localStorage.setItem(CARRITO_KEY, JSON.stringify(carrito));
   renderBarra();
 }
+// Nunca más unidades que el stock disponible.
+const stockDe = (id) => Math.max(0, Number(items.find(p => p.id === id)?.stock) || 0);
 function agregarAlCarrito(id){
-  carrito[id] = (carrito[id] || 0) + 1;
-  guardarCarrito();
+  cambiarCantidad(id, 1);
   render();
 }
 function cambiarCantidad(id, delta){
-  const n = (carrito[id] || 0) + delta;
+  const n = Math.min((carrito[id] || 0) + delta, stockDe(id));
   if (n <= 0) delete carrito[id]; else carrito[id] = n;
   guardarCarrito();
   renderModal();
+}
+// Si el stock baja mientras el producto está en el carrito, se ajusta la cantidad.
+function ajustarCarritoAlStock(){
+  let cambio = false;
+  for (const id of Object.keys(carrito)) {
+    if (!items.some(p => p.id === id)) continue;
+    const tope = stockDe(id);
+    if (carrito[id] > tope) { cambio = true; if (tope) carrito[id] = tope; else delete carrito[id]; }
+  }
+  if (cambio) guardarCarrito();
 }
 
 function itemsCarrito(){
@@ -1303,7 +1312,7 @@ function renderModal(){
       <div class="qty-ctrl">
         <button data-menos="${p.id}" aria-label="Quitar uno de ${p.nombre}">${ICONO_MENOS}</button>
         <span>${cantidad}</span>
-        <button data-mas="${p.id}" aria-label="Agregar uno de ${p.nombre}">${ICONO_MAS}</button>
+        <button data-mas="${p.id}" ${cantidad >= stockDe(p.id) ? 'disabled title="No hay más unidades disponibles"' : ''} aria-label="Agregar uno de ${p.nombre}">${ICONO_MAS}</button>
       </div>
     </div>`).join('') || '<p class="aviso">Tu pedido está vacío.</p>';
   document.getElementById('modalTotal').textContent = 'S/ ' + totalCarrito().toFixed(2);
@@ -1552,7 +1561,7 @@ document.getElementById('btnConfirmarCita').addEventListener('click', async () =
   }
 });
 
-watchInventario((data) => { items = data; render(); renderBarra(); });
+watchInventario((data) => { items = data; ajustarCarritoAlStock(); render(); renderBarra(); });
 watchConfigPago((cfg) => { configPago = cfg; if (!document.getElementById('overlayCheckout').classList.contains('hidden')) renderZonaQr(); });
 renderBarra();
 
