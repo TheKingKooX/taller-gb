@@ -120,9 +120,39 @@ label{display:block;font-size:12px;color:var(--ink-2);margin:10px 0 4px}
 input,textarea{width:100%;background:var(--card-2);border:1px solid var(--line);border-radius:6px;padding:9px 10px;font-size:14px}
 .qr-box{background:#fff;border-radius:10px;padding:14px;margin-top:10px;text-align:center}
 .qr-box svg{width:100%;max-width:220px;margin:0 auto}
-.qr-box p{color:#111;font-size:12px;margin-top:8px}
+.btn-pagar{margin-top:10px;width:100%;height:48px;border-radius:10px;background:var(--red);color:#fff;font-weight:700;font-size:15px}
+.aviso-pago{margin-top:10px;position:relative;overflow:hidden;background:#ffc400;color:#1a1200;border:3px solid #1a1200;border-radius:12px;padding:22px 16px 26px;font-size:17px;font-weight:600;line-height:1.35;text-align:center;box-shadow:0 0 0 4px rgba(255,196,0,.35),0 10px 30px rgba(0,0,0,.25);animation:avisoEntra .45s cubic-bezier(.2,.9,.3,1.3)}
+.aviso-pago svg{display:block;margin:0 auto 6px;width:44px;height:44px}
+.aviso-pago b{display:block;font-size:26px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.aviso-pago em{display:block;font-style:normal;font-size:30px;font-weight:800;margin-top:8px}
+.aviso-pago i{position:absolute;left:0;bottom:0;height:6px;width:100%;background:#1a1200;transform-origin:left;animation:avisoPago 3s linear forwards}
+@keyframes avisoPago{to{transform:scaleX(0)}}
+@keyframes avisoEntra{from{transform:scale(.85);opacity:0}}
+@media(prefers-reduced-motion:reduce){.aviso-pago{animation:none}}
+.monto-pagar{margin-top:12px;color:#111}
+.monto-pagar span{display:block;font-size:12px;color:#555}
+.monto-pagar strong{display:block;font-size:34px;font-weight:800;line-height:1.15;margin:2px 0 10px}
+.btn-copiar{height:44px;padding:0 20px;margin:4px;border-radius:8px;border:1px solid #ccc;background:#f4f4f5;color:#111;font-weight:600;font-size:14px}
+.yape-box{margin-top:10px;width:100%;display:flex;align-items:center;gap:12px;background:var(--card-2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:56px;color:var(--ink);text-align:left;cursor:pointer}
+.yape-box img{height:36px;width:auto;flex:none}
+.yape-box b{font-size:15px}
+.yape-box span{font-size:20px;font-weight:800;letter-spacing:.03em}
+.yape-box small{margin-left:auto;font-size:12px;color:var(--ink-2)}
 .lemon-box{margin-top:10px;background:var(--card-2);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px}
 .lemon-box b{display:block;margin-bottom:4px}
+#dlgConfirmarPago{margin:auto;border:0;padding:22px 20px 18px;border-radius:16px;max-width:380px;width:calc(100% - 32px);background:var(--card);color:var(--ink);box-shadow:0 24px 60px rgba(0,0,0,.45);text-align:center}
+#dlgConfirmarPago::backdrop{background:rgba(0,0,0,.6)}
+#dlgConfirmarPago svg{width:40px;height:40px;color:#e0a100;margin:0 auto 6px;display:block}
+#dlgConfirmarPago h3{font-size:20px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px}
+#dlgConfirmarPago p{font-size:16.5px;font-weight:600;line-height:1.5;color:var(--ink)}
+.dlg-acciones{display:flex;gap:10px;margin-top:18px}
+.dlg-acciones button{flex:1;height:46px;border-radius:10px;font-weight:700;font-size:14.5px}
+#btnCancelarPago{background:var(--red);color:#fff}
+#btnVerificarPago{background:var(--wa);color:#04170B;position:relative;overflow:hidden}
+#btnVerificarPago:disabled{background:#b9e8c9;color:#2d5a3c;cursor:wait}
+#btnVerificarPago .carga{position:absolute;inset:0;background:var(--wa);transform-origin:left;transform:scaleX(0);animation:cargaPago 4s linear forwards}
+#btnVerificarPago span{position:relative}
+@keyframes cargaPago{to{transform:scaleX(1)}}
 .btn-confirmar{width:100%;height:48px;margin-top:16px;border-radius:10px;background:var(--wa);color:#04170B;font-weight:800;font-size:14.5px}
 .btn-confirmar[disabled]{opacity:.5;pointer-events:none}
 .aviso{font-size:12px;color:var(--ink-2);margin-top:8px;text-align:center}
@@ -334,7 +364,7 @@ import {
   registrarFalloPin, limpiarFallosPin, solicitarResetPin, loginGoogleCliente,
   watchCliente, vincularUidTelefono, obtenerTelefonoPorUid,
 } from './firebase.js?v=7';
-import { injectEmvcoAmount, buildQrSvgFromText } from './pago.js';
+import { buildQrSvgFromText } from './pago.js';
 
 const WHATSAPP_NUM = '51960628745';
 const CATEGORIAS = ['Frenos', 'Transmisión', 'Motor', 'Eléctrico', 'Suspensión', 'Accesorios'];
@@ -875,8 +905,8 @@ document.getElementById('btnCambiarCuenta').onclick = () => {
 document.getElementById('btnVerPedido').onclick = () => requiereCuenta(() => { renderBtnCuenta(); renderModal(); abrirModal(); });
 document.getElementById('btnCerrarModal').onclick = cerrarModal;
 document.getElementById('overlayCheckout').addEventListener('click', (e) => { if (e.target.id === 'overlayCheckout') cerrarModal(); });
-function abrirModal(){ document.getElementById('overlayCheckout').classList.remove('hidden'); }
-function cerrarModal(){ document.getElementById('overlayCheckout').classList.add('hidden'); }
+function abrirModal(){ reiniciarPago(); renderZonaQr(); document.getElementById('overlayCheckout').classList.remove('hidden'); }
+function cerrarModal(){ reiniciarPago(); document.getElementById('overlayCheckout').classList.add('hidden'); }
 
 function renderModal(){
   const lista = itemsCarrito();
@@ -902,30 +932,88 @@ document.getElementById('listaCarrito').addEventListener('click', (e) => {
   if (menos) cambiarCantidad(menos.dataset.menos, -1);
 });
 
+// Dibuja el QR (SVG de módulos) en un PNG nítido con margen blanco y lo descarga.
+function descargarQr(){
+  const svg = document.querySelector('#zonaQr .qr-box svg');
+  if (!svg) return;
+  const n = svg.viewBox.baseVal.width, escala = Math.floor(800 / n);
+  const c = document.createElement('canvas'); c.width = c.height = n * escala;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.fillStyle = '#000';
+  svg.querySelectorAll('rect[fill="#111"]').forEach(r => ctx.fillRect(r.x.baseVal.value * escala, r.y.baseVal.value * escala, escala, escala));
+  const a = document.createElement('a'); a.download = 'qr-pago-gb-motoparts.png'; a.href = c.toDataURL('image/png'); a.click();
+}
+// Pago: botón "Pagar" → aviso de 3 s → QR estático + monto grande con copiar.
+let pasoPago = 'boton';
+let timerPago = null;
+function reiniciarPago(){ clearTimeout(timerPago); pasoPago = 'boton'; }
 function renderZonaQr(){
   const total = totalCarrito();
+  const monto = total.toFixed(2);
   const zona = document.getElementById('zonaQr');
-  const partes = [];
-  if (configPago.emvcoBase) {
-    const trama = injectEmvcoAmount(configPago.emvcoBase, total);
-    const svg = trama ? buildQrSvgFromText(trama) : '';
-    if (svg) {
-      partes.push(`<div class="qr-box">${svg}<p>Escanea con Yape o Plin · Monto exacto: <b>S/ ${total.toFixed(2)}</b></p></div>`);
-    }
+  if (!configPago.emvcoBase && !configPago.yapeNumero) {
+    zona.innerHTML = '<p class="aviso">El taller aún no configuró un QR de pago. Coordina el pago por WhatsApp al confirmar.</p>';
+    return;
   }
-  if (configPago.yapeNumero) {
-    partes.push(`<div class="lemon-box"><b>Yape</b>Número: ${configPago.yapeNumero} · Monto: S/ ${total.toFixed(2)}</div>`);
+  if (pasoPago === 'boton') {
+    zona.innerHTML = `<button type="button" class="btn-pagar" id="btnPagar">Pagar S/ ${monto}</button>`;
+    return;
   }
-  zona.innerHTML = partes.join('') || '<p class="aviso">El taller aún no configuró un QR de pago. Coordina el pago por WhatsApp al confirmar.</p>';
+  if (pasoPago === 'aviso') {
+    zona.innerHTML = `<div class="aviso-pago" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><b>Atención</b>Verifica el monto antes de ingresarlo en tu banca móvil.<em>S/ ${monto}</em><i></i></div>`;
+    return;
+  }
+  const svg = configPago.emvcoBase ? buildQrSvgFromText(configPago.emvcoBase) : '';
+  zona.innerHTML = `<div class="qr-box">${svg}
+    <div class="monto-pagar"><span>Monto a pagar</span><strong>S/ ${monto}</strong>
+      <button type="button" class="btn-copiar" id="btnCopiarMonto">Copiar monto</button>
+      ${svg ? '<button type="button" class="btn-copiar" id="btnDescargarQr">Descargar QR</button>' : ''}</div></div>`
+    + (configPago.yapeNumero ? `<button type="button" class="yape-box" id="btnCopiarYape" aria-label="Copiar número de Yape ${configPago.yapeNumero}">
+        <img src="assets/yape-logo.png" alt="Yape" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'Yape'}))">
+        <span>${configPago.yapeNumero}</span><small id="yapeEstado">Toca para copiar</small></button>` : '');
 }
+document.getElementById('zonaQr').addEventListener('click', async (e) => {
+  if (e.target.closest('#btnPagar')) {
+    pasoPago = 'aviso';
+    renderZonaQr();
+    timerPago = setTimeout(() => { pasoPago = 'qr'; renderZonaQr(); }, 3000);
+  }
+  const yape = e.target.closest('#btnCopiarYape');
+  if (yape) {
+    const estado = document.getElementById('yapeEstado');
+    try { await navigator.clipboard.writeText(configPago.yapeNumero); estado.textContent = 'Número copiado ✓'; }
+    catch { estado.textContent = 'No se pudo copiar'; }
+    setTimeout(() => { estado.textContent = 'Toca para copiar'; }, 2000);
+  }
+  if (e.target.closest('#btnDescargarQr')) descargarQr();
+  const copiar = e.target.closest('#btnCopiarMonto');
+  if (copiar) {
+    try { await navigator.clipboard.writeText(totalCarrito().toFixed(2)); copiar.textContent = 'Copiado ✓'; }
+    catch { copiar.textContent = 'No se pudo copiar'; }
+    setTimeout(() => { copiar.textContent = 'Copiar monto'; }, 2000);
+  }
+});
 
 function validarConfirmar(){
   const ok = itemsCarrito().length > 0 && !!clienteSesion;
   document.getElementById('btnConfirmar').disabled = !ok;
 }
 
-document.getElementById('btnConfirmar').addEventListener('click', async () => {
+const dlgPago = document.getElementById('dlgConfirmarPago');
+document.getElementById('btnConfirmar').addEventListener('click', () => {
   if (!clienteSesion) { requiereCuenta(() => { renderModal(); }); return; }
+  const verificar = document.getElementById('btnVerificarPago');
+  verificar.disabled = true;
+  verificar.innerHTML = '<i class="carga"></i><span>Espera…</span>';
+  clearTimeout(dlgPago.timer);
+  dlgPago.timer = setTimeout(() => { verificar.disabled = false; verificar.innerHTML = '<span>Verificar pago</span>'; }, 4000);
+  dlgPago.showModal();
+});
+document.getElementById('btnCancelarPago').addEventListener('click', () => dlgPago.close());
+dlgPago.addEventListener('click', (e) => { if (e.target === dlgPago) dlgPago.close(); });
+document.getElementById('btnVerificarPago').addEventListener('click', async () => {
+  dlgPago.close();
   const lista = itemsCarrito();
   const total = totalCarrito();
   const nombre = clienteSesion.nombre;
@@ -1162,5 +1250,14 @@ document.getElementById('overlayBoleta').addEventListener('click', (e) => { if (
 iniciarNotificaciones();
 document.getElementById('btnImprimirBoleta').onclick = () => window.print();
 </script>
+<dialog id="dlgConfirmarPago" aria-labelledby="dlgPagoTitulo">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+  <h3 id="dlgPagoTitulo">Precaución</h3>
+  <p>Al confirmar el pago, los datos de tu compra se subirán a la base de datos para iniciar la redacción de tu boleta de compra.</p>
+  <div class="dlg-acciones">
+    <button type="button" id="btnCancelarPago">Regresar</button>
+    <button type="button" id="btnVerificarPago">Verificar pago</button>
+  </div>
+</dialog>
 </body>
 </html>
