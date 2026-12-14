@@ -148,7 +148,7 @@ input,textarea{width:100%;background:var(--card-2);border:1px solid var(--line);
 .monto-pagar strong{display:block;font-size:34px;font-weight:800;line-height:1.15;margin:2px 0 10px}
 .btn-copiar{height:44px;padding:0 20px;margin:4px;border-radius:8px;border:1px solid #ccc;background:#f4f4f5;color:#111;font-weight:600;font-size:14px}
 .yape-box{margin-top:10px;width:100%;display:flex;align-items:center;gap:12px;background:var(--card-2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:56px;color:var(--ink);text-align:left;cursor:pointer}
-.yape-box img{height:36px;width:auto;flex:none}
+.yape-box img{width:40px;height:40px;border-radius:10px;flex:none}
 .yape-box b{font-size:15px}
 .yape-box span{font-size:20px;font-weight:800;letter-spacing:.03em}
 .yape-box small{margin-left:auto;font-size:12px;color:var(--ink-2)}
@@ -1161,7 +1161,7 @@ function renderZonaQr(){
       <button type="button" class="btn-copiar" id="btnCopiarMonto">Copiar monto</button>
       ${svg ? '<button type="button" class="btn-copiar" id="btnDescargarQr">Descargar QR</button>' : ''}</div></div>`
     + (configPago.yapeNumero ? `<button type="button" class="yape-box" id="btnCopiarYape" aria-label="Copiar número de Yape ${configPago.yapeNumero}">
-        <img src="assets/yape-logo.png" alt="Yape" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'Yape'}))">
+        <img src="assets/yape-logo.png" alt="Yape" width="40" height="40" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'Yape'}))">
         <span>${configPago.yapeNumero}</span><small id="yapeEstado">Toca para copiar</small></button>` : '');
 }
 document.getElementById('zonaQr').addEventListener('click', async (e) => {
