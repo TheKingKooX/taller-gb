@@ -1100,6 +1100,18 @@ document.getElementById('btnCuenta').onclick = async () => {
 };
 renderBtnCuenta();
 
+// La sesión vive en este navegador, pero la cuenta puede haberse borrado desde el panel.
+// Si ya no existe, se cierra la sesión: un pedido a nombre de una cuenta borrada lo rechaza la base de datos.
+async function sesionVigente(){
+  if (!clienteSesion) return false;
+  try {
+    if (await obtenerCliente(clienteSesion.telefono)) return true;
+  } catch { return true; } // sin conexión: no se cierra la sesión por un fallo de red
+  cerrarSesion(); renderBtnCuenta();
+  return false;
+}
+sesionVigente();
+
 document.getElementById('btnCambiarCuenta').onclick = () => {
   cerrarModal();
   cerrarSesion();
@@ -1218,6 +1230,12 @@ document.getElementById('btnCancelarPago').addEventListener('click', () => dlgPa
 dlgPago.addEventListener('click', (e) => { if (e.target === dlgPago) dlgPago.close(); });
 document.getElementById('btnVerificarPago').addEventListener('click', async () => {
   dlgPago.close();
+  if (!await sesionVigente()) {
+    cerrarModal();
+    await avisarError('Vuelve a ingresar', 'Tu cuenta ya no está registrada. Ingresa de nuevo para enviar el pedido; tu carrito se mantiene.');
+    abrirLogin(() => { renderBtnCuenta(); abrirModal(); });
+    return;
+  }
   const lista = itemsCarrito();
   const total = totalCarrito();
   const nombre = clienteSesion.nombre;
