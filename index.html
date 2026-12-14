@@ -80,9 +80,33 @@ header{position:sticky;top:0;z-index:10;background:var(--hdr-bg);backdrop-filter
 .btn-hamburguesa.mostrar{display:flex}
 .catalogo{padding-top:0}
 .buscador{margin-bottom:14px;position:relative}
-.buscador span{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--ink-2);font-size:15px;pointer-events:none}
+.buscador>span{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--ink-2);font-size:15px;pointer-events:none}
 .buscador input{width:100%;height:46px;padding:0 16px 0 40px;border-radius:8px;background:var(--card);border:1px solid var(--line);font-size:14.5px;transition:border-color .15s}
 .buscador input:focus{outline:none;border-color:var(--red)}
+/* Búsqueda expandida: el campo ocupa la cabecera, el fondo se difumina y aparecen resultados en vivo */
+.hdr-search-slot .buscador{display:flex;align-items:center;gap:8px;transition:max-width .25s ease}
+.velo-busqueda{position:fixed;inset:0;z-index:15;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .2s ease}
+body.buscando .velo-busqueda{opacity:1;pointer-events:auto}
+body.buscando header{z-index:16}
+body.buscando .hdr-search-slot .buscador{max-width:none}
+body.buscando .hdr-logo,body.buscando #hdrControles{display:none}
+.btn-cerrar-busq{display:none;flex:none;height:40px;padding:0 12px;border-radius:8px;background:none;border:0;color:var(--ink);font-weight:600;font-size:14px;cursor:pointer}
+body.buscando .btn-cerrar-busq{display:block}
+.sugerencias{position:absolute;left:0;right:0;top:calc(100% + 8px);background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.45);max-height:min(62vh,460px);overflow:auto;padding:6px;animation:sugEntra .18s ease-out}
+@keyframes sugEntra{from{opacity:0;transform:translateY(-6px)}}
+.sugerencias[hidden]{display:none}
+.sug{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:6px 8px;border-radius:8px;background:none;border:0;color:var(--ink);text-align:left;cursor:pointer}
+.sug:hover,.sug.activa{background:var(--card-2)}
+.sug img,.sug .sug-ph{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none;background:var(--card-2);display:grid;place-items:center;color:var(--ink-2)}
+.sug .sug-txt{min-width:0;flex:1}
+.sug b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sug small{color:var(--ink-2);font-size:12px}
+.sug .sug-precio{flex:none;font-weight:700;font-size:14px}
+.sug-nota{padding:8px 10px 4px;color:var(--ink-2);font-size:12.5px}
+.sug-nota b{color:var(--ink)}
+.sug-vacio{padding:14px 10px;color:var(--ink-2);font-size:14px;line-height:1.45}
+.sug-todos{display:block;width:100%;margin-top:4px;min-height:44px;border-radius:8px;background:var(--card-2);border:0;color:var(--ink);font-weight:600;font-size:13.5px;cursor:pointer}
+.sug-todos:hover{filter:brightness(1.15)}
 .cat-tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-bottom:20px;position:sticky;top:var(--hdr-h,64px);z-index:9;
   width:100vw;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);
   background:var(--bg);padding:14px 16px;box-shadow:0 10px 18px -10px rgba(0,0,0,.4)}
@@ -328,7 +352,9 @@ input,textarea{width:100%;background:var(--card-2);border:1px solid var(--line);
     <div class="hdr-search-slot" id="hdrSearchSlot">
       <div class="buscador" id="buscador">
         <span id="iconoBuscar"></span>
-        <input id="buscar" placeholder="¿Qué necesitas?" aria-label="Buscar producto">
+        <input id="buscar" placeholder="¿Qué necesitas?" aria-label="Buscar producto" role="combobox" aria-expanded="false" aria-controls="sugerencias" aria-autocomplete="list" autocomplete="off" enterkeyhint="search">
+        <button class="btn-cerrar-busq" id="btnCerrarBusq" type="button">Cancelar</button>
+        <div class="sugerencias" id="sugerencias" role="listbox" aria-label="Resultados de búsqueda" hidden></div>
       </div>
     </div>
     <div class="hdr-controles" id="hdrControles">
@@ -344,6 +370,7 @@ input,textarea{width:100%;background:var(--card-2);border:1px solid var(--line);
     </div>
   </div>
 </header>
+<div class="velo-busqueda" id="veloBusqueda" aria-hidden="true"></div>
 
 <div class="wrap catalogo">
   <div class="cat-tiles" id="filtroCat"></div>
@@ -521,10 +548,8 @@ document.addEventListener('click', (e) => {
   document.getElementById('btnMenuMovil').setAttribute('aria-expanded', 'false');
 });
 
-// Header: los controles (botones/hamburguesa) se ocultan al bajar y reaparecen al subir.
+// Header: al bajar (o en pantallas angostas) los botones se funden en el menú de 3 rayas, que queda siempre visible.
 let encogido = false;
-let controlesVisibles = true;
-let ultimoY = window.scrollY;
 
 
 // Fusiona los botones de acción hacia el icono de 3 rayas (o los despliega de vuelta),
@@ -579,17 +604,7 @@ function onScroll(){
     empezoFusion = true;
   }
 
-  const bajando = y > ultimoY + 4;
-  const subiendo = y < ultimoY - 4;
-  ultimoY = y;
   if (empezoFusion || fusionando) return;
-  if (nuevo && bajando && controlesVisibles){
-    controlesVisibles = false;
-    gsap.to('#hdrControles', { autoAlpha: 0, y: -12, duration: .3, ease: 'power2.in', overwrite: true });
-  } else if ((subiendo || !nuevo) && !controlesVisibles){
-    controlesVisibles = true;
-    gsap.to('#hdrControles', { autoAlpha: 1, y: 0, duration: .35, ease: 'power2.out', overwrite: true });
-  }
   actualizarAltoHeader();
 }
 window.addEventListener('scroll', onScroll, { passive: true });
@@ -607,7 +622,143 @@ new IntersectionObserver((entries, obs) => {
     obs.disconnect();
   });
 }, { threshold: .3 }).observe(document.getElementById('filtroCat'));
-document.getElementById('buscar').addEventListener('input', (e) => { texto = e.target.value.toLowerCase(); render(); });
+// ---- Búsqueda tolerante: ignora tildes y mayúsculas, entiende sinónimos ("caucho" → llanta) y errores de tipeo ----
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const normalizar = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const SINONIMOS = [
+  ['llanta', 'caucho', 'neumatico', 'goma', 'rueda', 'cubierta', 'cocada'],
+  ['pastilla', 'zapata', 'balata', 'pasta'],
+  ['freno', 'frenado'],
+  ['disco', 'rotor'],
+  ['arrastre', 'cadena', 'catalina', 'pinon', 'corona', 'sprocket'],
+  ['faja', 'correa', 'banda', 'cvt'],
+  ['rodillo', 'polin', 'variador'],
+  ['faro', 'foco', 'luz', 'luces', 'farola', 'farol', 'optico', 'led'],
+  ['bateria', 'acumulador', 'pila'],
+  ['bujia', 'chispa'],
+  ['aceite', 'lubricante', 'oil'],
+  ['amortiguador', 'monoshock', 'shock', 'suspension', 'barra'],
+  ['escape', 'silenciador', 'mofle', 'tubo', 'exosto'],
+  ['radiador', 'refrigeracion', 'enfriamiento', 'ventilador', 'electroventilador'],
+  ['casco'],
+  ['guante'],
+];
+const PALABRAS_VACIAS = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'para', 'con', 'y', 'a', 'un', 'una', 'mi', 'moto', 'motos', 'quiero', 'busco', 'necesito']);
+function distancia(a, b){
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const fila = [i];
+    for (let j = 1; j <= b.length; j++) fila[j] = Math.min(prev[j] + 1, fila[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = fila;
+  }
+  return prev[b.length];
+}
+// ¿La palabra buscada "t" se parece a la palabra "w"? Prefijos, plurales y 1-2 letras equivocadas.
+function parecida(t, w){
+  if (w.startsWith(t) || (w.length >= 4 && t.startsWith(w))) return true;
+  const tope = t.length >= 7 ? 2 : t.length >= 4 ? 1 : 0;
+  return tope > 0 && distancia(t, w) <= tope;
+}
+function buscarProductos(consulta){
+  const todos = normalizar(consulta).split(' ').filter(Boolean);
+  const utiles = todos.filter(t => !PALABRAS_VACIAS.has(t));
+  const tokens = utiles.length ? utiles : todos;
+  if (!tokens.length) return { resultados: [], comoSinonimo: '' };
+  // Lo que dice el nombre pesa más que la categoría o la descripción.
+  const fichas = items.filter(p => p.activo !== false).map(p => ({ p, nombre: normalizar(p.nombre).split(' '), resto: normalizar(`${p.categoria} ${p.sku || ''} ${p.descripcion || ''}`).split(' ') }));
+  const toca = (palabras, t) => palabras.some(w => parecida(t, w));
+  let comoSinonimo = '';
+  const puntos = new Map();
+  for (const t of tokens) {
+    const grupo = (t.length >= 3 && SINONIMOS.find(g => g.some(w => parecida(t, w)))) || [];
+    let directos = 0, porSinonimo = 0;
+    for (const f of fichas) {
+      let pts = 0;
+      if (toca(f.nombre, t)) { pts = 4; directos++; }
+      else if (grupo.some(sin => toca(f.nombre, sin))) { pts = 3; porSinonimo++; }
+      else if (toca(f.resto, t)) pts = 2;
+      else if (grupo.some(sin => toca(f.resto, sin))) pts = 1;
+      if (pts) puntos.set(f.p.id, (puntos.get(f.p.id) || 0) + pts);
+    }
+    if (!directos && porSinonimo && !comoSinonimo) comoSinonimo = grupo[0];
+  }
+  // ponytail: corte simple a la mitad del mejor puntaje; afinar con más productos si hace falta.
+  const mejor = Math.max(0, ...puntos.values());
+  const resultados = fichas.filter(f => (puntos.get(f.p.id) || 0) >= mejor / 2 && puntos.has(f.p.id)).map(f => ({ p: f.p, puntaje: puntos.get(f.p.id) })).sort((a, b) => b.puntaje - a.puntaje);
+  return { resultados, comoSinonimo };
+}
+
+const inputBuscar = document.getElementById('buscar');
+const cajaSug = document.getElementById('sugerencias');
+let sugActiva = -1;
+function abrirBusqueda(){
+  if (document.body.classList.contains('buscando')) return;
+  document.body.classList.add('buscando');
+  inputBuscar.setAttribute('aria-expanded', 'true');
+  renderSugerencias();
+}
+function cerrarBusqueda(limpiar){
+  document.body.classList.remove('buscando');
+  inputBuscar.setAttribute('aria-expanded', 'false');
+  cajaSug.hidden = true; sugActiva = -1;
+  if (limpiar && inputBuscar.value) { inputBuscar.value = ''; texto = ''; render(); }
+  inputBuscar.blur();
+}
+function renderSugerencias(){
+  if (!document.body.classList.contains('buscando')) return;
+  cajaSug.hidden = false; sugActiva = -1;
+  if (!normalizar(texto)) {
+    cajaSug.innerHTML = '<div class="sug-vacio">Escribe lo que necesitas: <b>llanta</b>, <b>aceite</b>, <b>pastillas</b>, <b>batería</b>… Te mostramos coincidencias mientras escribes.</div>';
+    return;
+  }
+  const { resultados, comoSinonimo } = buscarProductos(texto);
+  if (!resultados.length) {
+    cajaSug.innerHTML = `<div class="sug-vacio">No encontramos «${esc(texto)}». Prueba con otra palabra o consúltanos por WhatsApp.</div>`;
+    return;
+  }
+  const nota = comoSinonimo ? `<div class="sug-nota">Mostrando resultados de <b>${esc(comoSinonimo)}</b></div>` : '';
+  cajaSug.innerHTML = nota + resultados.slice(0, 6).map(({ p }, i) => `
+    <button class="sug" type="button" role="option" id="sug-${i}" data-sug="${esc(p.id)}">
+      ${p.foto ? `<img src="${esc(p.foto)}" alt="" loading="lazy">` : `<span class="sug-ph">${ICONO_LLAVE}</span>`}
+      <span class="sug-txt"><b>${esc(p.nombre)}</b><small>${esc(p.categoria)}${(p.stock ?? 0) <= 0 ? ' · Sin stock' : ''}</small></span>
+      <span class="sug-precio">S/ ${Number(p.precio ?? 0).toFixed(2)}</span>
+    </button>`).join('') +
+    `<button class="sug-todos" type="button" data-todos>Ver ${resultados.length === 1 ? 'el resultado' : `los ${resultados.length} resultados`} en el catálogo</button>`;
+}
+function verTodosResultados(){
+  if (catActiva !== 'Todas') { catActiva = 'Todas'; marcarActivo(); }
+  render();
+  cerrarBusqueda(false);
+  document.getElementById('grid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+inputBuscar.addEventListener('focus', abrirBusqueda);
+inputBuscar.addEventListener('input', (e) => { texto = e.target.value; abrirBusqueda(); render(); renderSugerencias(); });
+inputBuscar.addEventListener('keydown', (e) => {
+  const opciones = [...cajaSug.querySelectorAll('.sug')];
+  if (e.key === 'Escape') { e.stopPropagation(); cerrarBusqueda(false); return; }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    if (!opciones.length) return;
+    e.preventDefault();
+    sugActiva = (sugActiva + (e.key === 'ArrowDown' ? 1 : -1) + opciones.length) % opciones.length;
+    opciones.forEach((o, i) => o.classList.toggle('activa', i === sugActiva));
+    inputBuscar.setAttribute('aria-activedescendant', opciones[sugActiva].id);
+    opciones[sugActiva].scrollIntoView({ block: 'nearest' });
+    return;
+  }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (sugActiva >= 0 && opciones[sugActiva]) opciones[sugActiva].click(); else verTodosResultados();
+  }
+});
+cajaSug.addEventListener('mousedown', (e) => e.preventDefault()); // no quitar el foco del campo al tocar un resultado
+cajaSug.addEventListener('click', (e) => {
+  const sug = e.target.closest('[data-sug]');
+  if (sug) { cerrarBusqueda(false); abrirDetalle(sug.dataset.sug); return; }
+  if (e.target.closest('[data-todos]')) verTodosResultados();
+});
+document.getElementById('veloBusqueda').addEventListener('click', () => cerrarBusqueda(false));
+document.getElementById('btnCerrarBusq').addEventListener('click', () => cerrarBusqueda(true));
 
 function marcarActivo(){
   const filtroCat = document.getElementById('filtroCat');
@@ -658,12 +809,14 @@ function linkWhatsapp(p){
 
 let ordenVisibles = [];
 function render(){
+  const puntajes = new Map(texto ? buscarProductos(texto).resultados.map(r => [r.p.id, r.puntaje]) : []);
   const visibles = items.filter(p => {
     if (p.activo === false) return false;
     if (catActiva !== 'Todas' && p.categoria !== catActiva) return false;
-    if (texto && !`${p.nombre} ${p.sku} ${p.categoria}`.toLowerCase().includes(texto)) return false;
+    if (texto && !puntajes.has(p.id)) return false;
     return true;
   });
+  if (texto) visibles.sort((a, b) => puntajes.get(b.id) - puntajes.get(a.id));
   ordenVisibles = visibles.map(p => p.id);
   const grid = document.getElementById('grid');
   if (!visibles.length) {
