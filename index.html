@@ -151,13 +151,16 @@ input,textarea{width:100%;background:var(--card-2);border:1px solid var(--line);
 .yape-box small{margin-left:auto;font-size:12px;color:var(--ink-2)}
 .lemon-box{margin-top:10px;background:var(--card-2);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px}
 .lemon-box b{display:block;margin-bottom:4px}
-#dlgConfirmarPago{margin:auto;border:0;padding:22px 20px 18px;border-radius:16px;max-width:380px;width:calc(100% - 32px);background:var(--card);color:var(--ink);box-shadow:0 24px 60px rgba(0,0,0,.45);text-align:center}
-#dlgConfirmarPago::backdrop{background:rgba(0,0,0,.6)}
-#dlgConfirmarPago svg{width:40px;height:40px;color:#e0a100;margin:0 auto 6px;display:block}
-#dlgConfirmarPago h3{font-size:20px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px}
-#dlgConfirmarPago p{font-size:16.5px;font-weight:600;line-height:1.5;color:var(--ink)}
+#dlgConfirmarPago,#dlgAviso{margin:auto;border:0;padding:22px 20px 18px;border-radius:16px;max-width:380px;width:calc(100% - 32px);background:var(--card);color:var(--ink);box-shadow:0 24px 60px rgba(0,0,0,.45);text-align:center}
+#dlgConfirmarPago::backdrop,#dlgAviso::backdrop{background:rgba(0,0,0,.6)}
+#dlgConfirmarPago svg,#dlgAviso svg{width:40px;height:40px;color:#e0a100;margin:0 auto 6px;display:block}
+#dlgConfirmarPago h3,#dlgAviso h3{font-size:20px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px}
+#dlgConfirmarPago p,#dlgAviso p{font-size:16.5px;font-weight:600;line-height:1.5;color:var(--ink)}
 .dlg-acciones{display:flex;gap:10px;margin-top:18px}
 .dlg-acciones button{flex:1;height:46px;border-radius:10px;font-weight:700;font-size:14.5px}
+.dlg-sec{background:var(--card-2);border:1px solid var(--line);color:var(--ink)}
+.dlg-pri{background:var(--red);color:#fff}
+#dlgAviso[data-tipo="error"] svg{color:var(--red)}
 #btnCancelarPago{background:var(--red);color:#fff}
 #btnVerificarPago{background:var(--wa);color:#04170B;position:relative;overflow:hidden}
 #btnVerificarPago:disabled{background:#b9e8c9;color:#2d5a3c;cursor:wait}
@@ -238,7 +241,7 @@ input,textarea{width:100%;background:var(--card-2);border:1px solid var(--line);
 .tema-txt{display:none}
 .hdr-acciones.compacta .btn-cita{white-space:nowrap;gap:10px}
 .hdr-acciones.compacta .btn-icono{width:auto;padding:0 16px}
-.hdr-acciones.compacta .tema-txt{display:inline}
+.hdr-acciones.compacta .btn-cita span{display:inline}
 .hdr-acciones.compacta #btnCuenta{order:1}.hdr-acciones.compacta #btnAbrirMisPedidos{order:2}.hdr-acciones.compacta #btnAbrirCita{order:3}.hdr-acciones.compacta #btnTema{order:4}
 @media(pointer:coarse){.btn-cita{height:44px}.btn-icono{width:44px}.btn-wa-mini{width:44px;height:44px}.btn-agregar,.stepper-card{height:44px}.hdr-acciones.compacta{top:54px}}
 @media(max-width:600px){
@@ -1052,9 +1055,29 @@ function requiereCuenta(cb){
 function renderBtnCuenta(){
   document.getElementById('btnCuentaTxt').textContent = clienteSesion ? clienteSesion.nombre.split(' ')[0] : 'Ingresar';
 }
-document.getElementById('btnCuenta').onclick = () => {
+// Avisos dentro del sitio (reemplazan confirm/alert del navegador).
+// preguntar() resuelve true/false; con `no` vacío funciona como aviso de un solo botón.
+function preguntar({ titulo, texto, si = 'Aceptar', no = 'Cancelar', tipo = 'aviso' }){
+  const dlg = document.getElementById('dlgAviso');
+  const bSi = document.getElementById('dlgAvisoSi'), bNo = document.getElementById('dlgAvisoNo');
+  dlg.dataset.tipo = tipo;
+  document.getElementById('dlgAvisoTitulo').textContent = titulo;
+  document.getElementById('dlgAvisoTexto').textContent = texto;
+  bSi.textContent = si; bNo.textContent = no; bNo.hidden = !no;
+  dlg.showModal(); bSi.focus();
+  return new Promise((ok) => {
+    const fin = (v) => { bSi.onclick = bNo.onclick = dlg.onclose = dlg.onclick = null; if (dlg.open) dlg.close(); ok(v); };
+    bSi.onclick = () => fin(true);
+    bNo.onclick = () => fin(false);
+    dlg.onclose = () => fin(false);
+    dlg.onclick = (e) => { if (e.target === dlg) fin(false); };
+  });
+}
+const avisarError = (titulo, texto) => preguntar({ titulo, texto, si: 'Entendido', no: '', tipo: 'error' });
+document.getElementById('btnCuenta').onclick = async () => {
   if (clienteSesion) {
-    if (confirm('¿Cerrar sesión de ' + clienteSesion.nombre + '?')) { cerrarSesion(); renderBtnCuenta(); }
+    const ok = await preguntar({ titulo: 'Cerrar sesión', texto: `¿Cerrar la sesión de ${clienteSesion.nombre}?`, si: 'Cerrar sesión', no: 'Cancelar' });
+    if (ok) { cerrarSesion(); renderBtnCuenta(); }
     return;
   }
   abrirLogin(() => renderBtnCuenta());
@@ -1199,7 +1222,7 @@ document.getElementById('btnVerificarPago').addEventListener('click', async () =
     carrito = {}; guardarCarrito(); cerrarModal();
     abrirMisPedidos();
   } catch (err) {
-    alert('No se pudo enviar el pedido: ' + err.message);
+    avisarError('No se pudo enviar el pedido', err.message);
   } finally {
     boton.textContent = 'Ya pagué';
     validarConfirmar();
@@ -1318,7 +1341,7 @@ document.getElementById('btnConfirmarCita').addEventListener('click', async () =
     window.open(`https://wa.me/${WHATSAPP_NUM}?text=${encodeURIComponent(msg)}`, '_blank');
     document.getElementById('overlayCita').classList.add('hidden');
   } catch (err) {
-    alert('No se pudo agendar la cita: ' + err.message);
+    avisarError('No se pudo agendar la cita', err.message);
   } finally {
     boton.textContent = 'Confirmar cita por WhatsApp';
     actualizarResumenCita();
@@ -1422,6 +1445,15 @@ document.getElementById('btnImprimirBoleta').onclick = () => window.print();
   <div class="dlg-acciones">
     <button type="button" id="btnCancelarPago">Regresar</button>
     <button type="button" id="btnVerificarPago">Verificar pago</button>
+  </div>
+</dialog>
+<dialog id="dlgAviso" aria-labelledby="dlgAvisoTitulo">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+  <h3 id="dlgAvisoTitulo"></h3>
+  <p id="dlgAvisoTexto"></p>
+  <div class="dlg-acciones">
+    <button type="button" class="dlg-sec" id="dlgAvisoNo"></button>
+    <button type="button" class="dlg-pri" id="dlgAvisoSi"></button>
   </div>
 </dialog>
 </body>
