@@ -996,8 +996,14 @@ document.getElementById('btnLoginGoogle').onclick = async () => {
     const user = await loginGoogleCliente();
     const telefonoVinculado = await obtenerTelefonoPorUid(user.uid);
     if (telefonoVinculado) {
-      const cliente = await obtenerCliente(telefonoVinculado);
-      await completarLogin(telefonoVinculado, cliente ? cliente.nombre : (user.displayName || ''));
+      let cliente = await obtenerCliente(telefonoVinculado);
+      // El vínculo Google→teléfono no se puede borrar desde el panel: si la cuenta se eliminó,
+      // se vuelve a crear con el mismo teléfono para que la sesión sea válida.
+      if (!cliente) {
+        cliente = { nombre: user.displayName || 'Cliente' };
+        await crearClienteGoogle(telefonoVinculado, cliente.nombre);
+      }
+      await completarLogin(telefonoVinculado, cliente.nombre);
       return;
     }
     lgGoogleUser = { uid: user.uid, nombre: user.displayName || 'Cliente' };
