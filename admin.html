@@ -6,6 +6,11 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icono-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icono-192.png">
 <link rel="apple-touch-icon" href="assets/icono-apple-180.png">
+<link rel="manifest" href="admin.webmanifest">
+<meta name="theme-color" content="#0B0C0F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Panel GB">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Panel de administración · GB MotoParts</title>
 <meta name="robots" content="noindex, nofollow">
 <script src="assets/jsQR.min.js"></script>
@@ -50,6 +55,11 @@ header{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-
 #loginGate{min-height:100vh;display:grid;place-items:center;padding:24px}
 .login-card{display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;width:min(420px,100%);padding:40px 28px 32px;
   background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--sombra)}
+.login-form{display:flex;flex-direction:column;gap:8px;width:100%;text-align:left}
+.login-form label{font-size:13px;font-weight:600;color:var(--ink-2)}
+.login-form .btn{margin-top:10px;width:100%;justify-content:center}
+.link-btn{background:none;border:0;color:var(--ink-2);font-size:13px;text-decoration:underline;cursor:pointer;min-height:44px}
+.link-btn:hover{color:var(--ink)}
 .login-card h1{font-family:var(--font-head);font-size:22px;font-weight:700;letter-spacing:-.01em}
 #loginGate p{color:var(--ink-2);max-width:36ch}
 #loginGate .btn{width:100%;height:48px;font-size:15px}
@@ -195,9 +205,15 @@ td select{min-height:36px;padding:6px 10px;font-size:13.5px;width:auto}
 <div id="loginGate"><div class="login-card">
   <span class="hdr-logo grande"><img src="assets/logo-gb-motoparts.png" alt="GB MotoParts" width="141" height="84"></span>
   <h1>Panel de administración</h1>
-  <p>Inicia sesión con la cuenta de Google autorizada para administrar el inventario.</p>
-  <button class="btn primary" id="btnLogin">Entrar con Google</button>
-  <p id="loginMsg" class="hidden" style="color:#F87171"></p>
+  <form id="formLogin" class="login-form" autocomplete="on">
+    <label for="lgUsuario">Usuario</label>
+    <input id="lgUsuario" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <label for="lgClave">Contraseña</label>
+    <input id="lgClave" name="password" type="password" autocomplete="current-password" required>
+    <button class="btn primary" id="btnLogin" type="submit">Entrar</button>
+  </form>
+  <button class="link-btn" id="btnOlvideClave" type="button">Crear u olvidé mi contraseña</button>
+  <p id="loginMsg" class="hidden" role="alert" style="color:#F87171"></p>
 </div></div>
 
 <div id="panel" class="wrap hidden">
@@ -365,8 +381,10 @@ td select{min-height:36px;padding:6px 10px;font-size:13.5px;width:auto}
 <div class="toast" id="toast"></div>
 
 <script type="module">
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('admin-sw.js', { scope: './admin.html' }).catch(() => {});
+
 import {
-  auth, isAdmin, watchAuth, loginGoogle, logout,
+  auth, isAdmin, watchAuth, loginAdmin, enviarEnlaceClaveAdmin, logout,
   watchInventario, guardarProducto, eliminarProducto,
   watchConfigPago, guardarConfigPago,
   watchPedidos, actualizarEstadoPedido, eliminarPedido, confirmarPagoPedido,
@@ -444,11 +462,34 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 });
 document.getElementById('btnFab').onclick = () => document.getElementById('btnNuevoProducto').click();
 
-document.getElementById('btnLogin').onclick = () => loginGoogle().catch(showLoginError);
+const ERRORES_LOGIN = {
+  'auth/invalid-credential': 'Usuario o contraseña incorrectos.',
+  'auth/wrong-password': 'Usuario o contraseña incorrectos.',
+  'auth/user-not-found': 'Usuario o contraseña incorrectos.',
+  'auth/invalid-email': 'Usuario o contraseña incorrectos.',
+  'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos y vuelve a probar.',
+  'auth/operation-not-allowed': 'El ingreso con contraseña no está activado en Firebase.',
+  'auth/network-request-failed': 'Sin conexión. Revisa tu internet.',
+};
+document.getElementById('formLogin').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const boton = document.getElementById('btnLogin');
+  boton.disabled = true; loginMsg.classList.add('hidden');
+  try { await loginAdmin(lgUsuario.value, lgClave.value); }
+  catch (err) { showLoginError(ERRORES_LOGIN[err.code] || err.message); lgClave.value = ''; }
+  finally { boton.disabled = false; }
+});
+document.getElementById('btnOlvideClave').onclick = async () => {
+  try {
+    await enviarEnlaceClaveAdmin();
+    showLoginError('Te enviamos un enlace al correo del administrador para crear o cambiar la contraseña. Revisa también la carpeta de spam.', true);
+  } catch (err) { showLoginError(ERRORES_LOGIN[err.code] || err.message); }
+};
 document.getElementById('btnLogout').onclick = () => logout();
 
-function showLoginError(e){
-  loginMsg.textContent = 'No se pudo iniciar sesión: ' + (e?.message || e);
+function showLoginError(texto, ok = false){
+  loginMsg.textContent = texto;
+  loginMsg.style.color = ok ? 'var(--ok)' : '#F87171';
   loginMsg.classList.remove('hidden');
 }
 
@@ -465,7 +506,7 @@ watchAuth((user) => {
   } else {
     panel.classList.add('hidden');
     loginGate.classList.remove('hidden');
-    if (user) showLoginError(new Error('Esta cuenta de Google no tiene acceso al panel.'));
+    if (user) showLoginError('Esta cuenta no tiene acceso al panel.');
   }
 });
 

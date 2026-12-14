@@ -6,7 +6,8 @@ import {
   writeBatch, increment, arrayUnion
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 import {
-  getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
+  getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged,
+  signInWithEmailAndPassword, sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
 
 const firebaseConfig = {
@@ -36,8 +37,15 @@ export function watchAuth(cb) {
   return onAuthStateChanged(auth, cb);
 }
 
-export async function loginGoogle() {
-  await signInWithPopup(auth, googleProvider);
+// Panel: usuario "admin" (o el correo) + contraseña de Firebase Auth.
+// La contraseña la crea el dueño con el enlace que llega a ADMIN_EMAIL.
+export function loginAdmin(usuario, clave) {
+  const u = usuario.trim().toLowerCase();
+  return signInWithEmailAndPassword(auth, u === "admin" ? ADMIN_EMAIL : u, clave);
+}
+
+export function enviarEnlaceClaveAdmin() {
+  return sendPasswordResetEmail(auth, ADMIN_EMAIL);
 }
 
 export function logout() {
