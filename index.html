@@ -48,6 +48,10 @@ h1,.hdr-in b,.precio,.detalle-precio,.btn-agregar,.btn-confirmar,.barra-carrito 
 a,button,input,select{color:inherit;font:inherit}
 button{cursor:pointer;border:0;background:none}
 img{display:block;max-width:100%}
+/* Texto no seleccionable e imágenes sin arrastre ni menú de guardar (los campos de formulario siguen editables) */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text}
+img{-webkit-user-drag:none}
 svg{display:block;flex:none}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -440,6 +444,10 @@ input,textarea{width:100%;background:var(--card-2);border:1px solid var(--line);
 </div>
 
 <script type="module">
+// Sin menú "Guardar imagen" ni arrastre de fotos.
+document.addEventListener('contextmenu', (e) => { if (e.target.closest('img, svg, canvas')) e.preventDefault(); });
+document.addEventListener('dragstart', (e) => { if (e.target.closest?.('img')) e.preventDefault(); });
+
 import {
   watchInventario, watchConfigPago, crearPedido, crearCita, watchPedidoEstado,
   obtenerCliente, crearClientePin, crearClienteGoogle, establecerPinCliente,
