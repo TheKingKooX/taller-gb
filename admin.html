@@ -199,6 +199,11 @@ td select{min-height:36px;padding:6px 10px;font-size:13.5px;width:auto}
 .dlg-acciones button{flex:1;height:46px;border-radius:10px;font-weight:700;font-size:14.5px}
 .dlg-sec{background:var(--card-2);border:1px solid var(--line)}
 .dlg-pri{background:var(--red);color:#fff}
+/* Modo lectura: se ve todo, no se puede cambiar nada */
+body.lectura .row-actions,body.lectura #btnFab,body.lectura #btnNuevoProducto,body.lectura #formProducto,body.lectura #formPago button,body.lectura .btn.ok.chico{display:none!important}
+body.lectura select{pointer-events:none;appearance:none;border-color:transparent;background:none}
+body.lectura #formPago{opacity:.75}
+#btnModo.editor{background:var(--red);border-color:var(--red);color:#fff}
 </style>
 </head>
 <body>
@@ -220,6 +225,8 @@ td select{min-height:36px;padding:6px 10px;font-size:13.5px;width:auto}
   <header>
     <span class="hdr-logo"><img src="assets/logo-gb-motoparts.png" alt="GB MotoParts" width="77" height="46"></span>
     <div class="hdr-acciones">
+      <button class="btn ghost" id="btnModo"></button>
+      <input type="file" id="archivoLlave" accept=".json,application/json" hidden>
       <button class="btn ghost" id="btnDispositivo" title="Nombre con el que se identifican los cambios hechos desde este dispositivo"></button>
       <button class="btn ghost" id="btnLogout" aria-label="Cerrar sesión"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg><span class="txt-largo">Cerrar sesión</span></button>
     </div>
@@ -450,6 +457,40 @@ function actualizarBotonDispositivo(){
   b.append(obtenerDispositivo() || 'Nombrar dispositivo');
 }
 document.getElementById('btnDispositivo').onclick = pedirNombreDispositivo;
+
+// ---- Modo lectura / editor ----
+// ponytail: la llave se comprueba solo en el panel; quien tenga la sesión abierta podría
+// saltársela desde las herramientas del navegador. Bloqueo real = reglas por cuenta.
+const HASH_LLAVE = '608b4c0c891c541f386599a1e79820bc3cd0319c008a1a32485080457ee0d108';
+const ICO_OJO = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const ICO_LLAVE = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></svg>';
+function aplicarModo(editor){
+  document.body.classList.toggle('lectura', !editor);
+  document.getElementById('formPago').inert = !editor;
+  const b = document.getElementById('btnModo');
+  b.classList.toggle('editor', editor);
+  b.innerHTML = (editor ? ICO_LLAVE : ICO_OJO) + `<span class="txt-largo">${editor ? 'Modo editor' : 'Modo lectura'}</span>`;
+  b.title = editor ? 'Toca para volver a modo lectura' : 'Toca para entrar a modo editor con la llave maestra';
+}
+aplicarModo(false);
+document.getElementById('btnModo').onclick = () => {
+  if (!document.body.classList.contains('lectura')) { aplicarModo(false); mostrarToast('Modo lectura'); return; }
+  const inp = document.getElementById('archivoLlave');
+  inp.value = '';
+  inp.click();
+};
+document.getElementById('archivoLlave').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const { llave } = JSON.parse(await file.text());
+    const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(llave))))]
+      .map(b => b.toString(16).padStart(2, '0')).join('');
+    if (hash !== HASH_LLAVE) throw 0;
+    aplicarModo(true);
+    mostrarToast('Modo editor activado');
+  } catch { mostrarToast('Esa no es la llave maestra'); }
+});
 actualizarBotonDispositivo();
 
 function activarTab(tab){
