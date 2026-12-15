@@ -1,0 +1,16 @@
+{
+  "name": "panel-gb-android",
+  "private": true,
+  "description": "App Android del panel de GB MotoParts: abre el panel en línea a pantalla completa.",
+  "scripts": {
+    "preparar": "cap add android && capacitor-assets generate --android && cap sync android"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0"
+  }
+}

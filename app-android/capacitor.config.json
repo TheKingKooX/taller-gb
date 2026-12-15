@@ -1,0 +1,10 @@
+{
+  "appId": "pe.gbmotoparts.panel",
+  "appName": "Panel GB",
+  "webDir": "www",
+  "backgroundColor": "#0B0C0F",
+  "server": {
+    "url": "https://thekingkoox.github.io/taller-gb/admin.html",
+    "androidScheme": "https"
+  }
+}
