@@ -125,8 +125,8 @@ export function solicitarResetPin(telefono) {
   });
 }
 
-export function watchClientes(cb) {
-  return onSnapshot(clientesRef, (snap) => cb(snap.docs.map((d) => ({ telefono: d.id, ...d.data() }))));
+export function watchClientes(cb, onError) {
+  return onSnapshot(clientesRef, (snap) => cb(snap.docs.map((d) => ({ telefono: d.id, ...d.data() }))), onError);
 }
 
 // Admin: borra el PIN del cliente (vuelve a pinSet:false para que al reingresar cree uno nuevo).
@@ -153,11 +153,11 @@ export function eliminarCliente(telefono) {
 // ---- Inventario (repuestos y accesorios) ----
 const inventarioRef = collection(db, "inventario");
 
-export function watchInventario(cb) {
+export function watchInventario(cb, onError) {
   return onSnapshot(inventarioRef, (snap) => {
     const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     cb(items);
-  });
+  }, onError);
 }
 
 export function guardarProducto(id, data) {
@@ -200,10 +200,10 @@ export function crearPedido(data) {
   return batch.commit().then(() => ref.id);
 }
 
-export function watchPedidos(cb) {
+export function watchPedidos(cb, onError) {
   return onSnapshot(pedidosRef, (snap) => {
     cb(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-  });
+  }, onError);
 }
 
 // Lectura pública en tiempo real del estado/boleta de un pedido propio (pestaña "Mis pedidos").
@@ -249,8 +249,8 @@ export function eliminarPedido(id) {
 // ---- Configuración de pago (QR Yape/Plin EMVCo + Lemon Cash) ----
 const configPagoRef = doc(db, "config", "pago");
 
-export function watchConfigPago(cb) {
-  return onSnapshot(configPagoRef, (snap) => cb(snap.exists() ? snap.data() : {}));
+export function watchConfigPago(cb, onError) {
+  return onSnapshot(configPagoRef, (snap) => cb(snap.exists() ? snap.data() : {}), onError);
 }
 
 export function guardarConfigPago(data) {
@@ -264,10 +264,10 @@ export function crearCita(data) {
   return setDoc(doc(citasRef), { ...data, estado: "Pendiente", creadoEn: serverTimestamp() });
 }
 
-export function watchCitas(cb) {
+export function watchCitas(cb, onError) {
   return onSnapshot(citasRef, (snap) => {
     cb(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-  });
+  }, onError);
 }
 
 export function actualizarEstadoCita(id, estado, dispositivo) {

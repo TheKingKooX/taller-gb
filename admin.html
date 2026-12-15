@@ -397,7 +397,7 @@ import {
   watchPedidos, actualizarEstadoPedido, eliminarPedido, confirmarPagoPedido,
   watchCitas, actualizarEstadoCita, eliminarCita,
   watchClientes, restablecerPinCliente, limpiarSolicitudReset, eliminarCliente,
-} from './firebase.js?v=10';
+} from './firebase.js?v=11';
 import { leerEmvcoDeImagen } from './pago.js';
 
 const loginGate = document.getElementById('loginGate');
@@ -472,9 +472,11 @@ function aplicarModo(editor){
   b.innerHTML = (editor ? ICO_LLAVE : ICO_OJO) + `<span class="txt-largo">${editor ? 'Modo editor' : 'Modo lectura'}</span>`;
   b.title = editor ? 'Toca para volver a modo lectura' : 'Toca para entrar a modo editor con la llave maestra';
 }
-aplicarModo(false);
+// El modo editor se recuerda solo en este dispositivo (cambiar la llave lo invalida).
+const CLAVE_MODO = 'gb_modo_editor';
+aplicarModo(localStorage.getItem(CLAVE_MODO) === HASH_LLAVE);
 document.getElementById('btnModo').onclick = () => {
-  if (!document.body.classList.contains('lectura')) { aplicarModo(false); mostrarToast('Modo lectura'); return; }
+  if (!document.body.classList.contains('lectura')) { localStorage.removeItem(CLAVE_MODO); aplicarModo(false); mostrarToast('Modo lectura'); return; }
   const inp = document.getElementById('archivoLlave');
   inp.value = '';
   inp.click();
@@ -487,6 +489,7 @@ document.getElementById('archivoLlave').addEventListener('change', async (e) => 
     const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(llave))))]
       .map(b => b.toString(16).padStart(2, '0')).join('');
     if (hash !== HASH_LLAVE) throw 0;
+    localStorage.setItem(CLAVE_MODO, HASH_LLAVE);
     aplicarModo(true);
     mostrarToast('Modo editor activado');
   } catch { mostrarToast('Esa no es la llave maestra'); }
@@ -534,17 +537,34 @@ function showLoginError(texto, ok = false){
   loginMsg.classList.remove('hidden');
 }
 
+// Escuchas en tiempo real. Se rehacen al volver a la app (la tablet suspende la
+// conexión al apagar la pantalla) y si Firebase corta una, para no quedar con datos viejos.
+let cortes = [];
+let reintento = 0;
+function cortarSuscripciones(){ cortes.forEach(f => f()); cortes = []; }
+function suscribir(){
+  cortarSuscripciones();
+  const alFallar = () => { clearTimeout(reintento); reintento = setTimeout(suscribir, 3000); };
+  cortes = [
+    watchInventario(renderTabla, alFallar),
+    watchConfigPago(cargarFormPago, alFallar),
+    watchPedidos(renderPedidos, alFallar),
+    watchCitas(renderCitas, alFallar),
+    watchClientes(renderClientes, alFallar),
+  ];
+}
+const reconectar = () => { if (!document.hidden && cortes.length) suscribir(); };
+document.addEventListener('visibilitychange', reconectar);
+window.addEventListener('online', reconectar);
+
 watchAuth((user) => {
   if (isAdmin(user)) {
     loginGate.classList.add('hidden');
     panel.classList.remove('hidden');
-    watchInventario(renderTabla);
-    watchConfigPago(cargarFormPago);
-    watchPedidos(renderPedidos);
-    watchCitas(renderCitas);
-    watchClientes(renderClientes);
+    suscribir();
     if (!obtenerDispositivo()) pedirNombreDispositivo();
   } else {
+    cortarSuscripciones();
     panel.classList.add('hidden');
     loginGate.classList.remove('hidden');
     if (user) showLoginError('Esta cuenta no tiene acceso al panel.');
