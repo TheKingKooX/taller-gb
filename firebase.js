@@ -3,7 +3,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
 import {
   getFirestore, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp,
-  writeBatch, increment, arrayUnion
+  writeBatch, increment, arrayUnion, runTransaction
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 import {
   getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged,
@@ -255,6 +255,42 @@ export function watchConfigPago(cb, onError) {
 
 export function guardarConfigPago(data) {
   return setDoc(configPagoRef, { ...data, actualizadoEn: serverTimestamp() });
+}
+
+// ---- Datos del negocio (RUC, razón social, dirección…): públicos, solo Admin edita ----
+const configNegocioRef = doc(db, "config", "negocio");
+
+export function watchConfigNegocio(cb, onError) {
+  return onSnapshot(configNegocioRef, (snap) => cb(snap.exists() ? snap.data() : {}), onError);
+}
+
+export function guardarConfigNegocio(data) {
+  return setDoc(configNegocioRef, { ...data, actualizadoEn: serverTimestamp() });
+}
+
+// ---- Libro de Reclamaciones (Indecopi) ----
+// Numeración correlativa: el id del reclamo es su número y un contador lo
+// asigna dentro de una transacción (las reglas exigen que ambos coincidan).
+const contadorReclamosRef = doc(db, "contadores", "reclamos");
+
+export function crearReclamo(data) {
+  return runTransaction(db, async (tx) => {
+    const c = await tx.get(contadorReclamosRef);
+    const numero = (c.exists() ? c.data().n : 0) + 1;
+    tx.set(contadorReclamosRef, { n: numero });
+    tx.set(doc(db, "reclamos", String(numero)), { ...data, numero, estado: "Pendiente", creadoEn: serverTimestamp() });
+    return numero;
+  });
+}
+
+export function watchReclamos(cb, onError) {
+  return onSnapshot(collection(db, "reclamos"), (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...d.data() }))), onError);
+}
+
+export function responderReclamo(id, respuesta, dispositivo) {
+  return updateDoc(doc(db, "reclamos", id), {
+    respuesta, estado: "Respondido", respondidoEn: serverTimestamp(), ...(dispositivo ? { dispositivo } : {}),
+  });
 }
 
 // ---- Citas de taller (agendar servicio) ----

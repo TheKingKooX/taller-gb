@@ -147,6 +147,11 @@ body.buscando .btn-cerrar-busq{display:block}
 .stepper-card button:disabled,.qty-ctrl button:disabled{opacity:.35;cursor:not-allowed}
 .vacio{grid-column:1/-1;text-align:center;color:var(--ink-2);padding:50px 10px;font-size:14px}
 footer{text-align:center;color:var(--ink-2);font-size:12px;padding:20px 0 90px}
+footer{display:flex;flex-direction:column;align-items:center;gap:6px;padding-left:16px;padding-right:16px}
+footer a{color:inherit}
+.pie-libro{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)!important;font-size:13.5px;font-weight:600;text-decoration:none}
+.pie-links{display:flex;flex-wrap:wrap;justify-content:center}
+.pie-links a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;font-size:12.5px}
 
 /* Barra flotante del carrito */
 .barra-carrito{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);
@@ -384,7 +389,12 @@ input,textarea{width:100%;background:var(--card-2);border:1px solid var(--line);
   <div class="grid" id="grid"><div class="vacio">Cargando catálogo…</div></div>
 </div>
 
-<footer>GB Taller y Venta de Repuestos · WhatsApp +51 960 628 745</footer>
+<footer>
+  <a class="pie-libro" href="reclamaciones.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3M9 8h7M9 11h5"/></svg>Libro de Reclamaciones</a>
+  <nav class="pie-links" aria-label="Información legal"><a href="legal.html#terminos">Términos y condiciones</a><a href="legal.html#privacidad">Política de privacidad</a></nav>
+  <div id="pieNegocio"></div>
+  <div>GB Taller y Venta de Repuestos · WhatsApp +51 960 628 745</div>
+</footer>
 
 <div class="barra-carrito hidden" id="barraCarrito">
   <div><b id="barraTexto">0 productos</b><small id="barraTotal">S/ 0.00</small></div>
@@ -485,11 +495,12 @@ document.addEventListener('contextmenu', (e) => { if (e.target.closest('img, svg
 document.addEventListener('dragstart', (e) => { if (e.target.closest?.('img')) e.preventDefault(); });
 
 import {
-  watchInventario, watchConfigPago, crearPedido, crearCita, watchPedidoEstado,
+  watchInventario, watchConfigPago, watchConfigNegocio, crearPedido, crearCita, watchPedidoEstado,
   obtenerCliente, crearClientePin, crearClienteGoogle, establecerPinCliente,
   registrarFalloPin, limpiarFallosPin, solicitarResetPin, loginGoogleCliente,
   watchCliente, vincularUidTelefono, obtenerTelefonoPorUid,
-} from './firebase.js?v=7';
+} from './firebase.js?v=12';
+import { lineasProveedor } from './legal.js';
 import { buildQrSvgFromText } from './pago.js';
 
 const WHATSAPP_NUM = '51960628745';
@@ -1567,6 +1578,7 @@ document.getElementById('btnConfirmarCita').addEventListener('click', async () =
 });
 
 watchInventario((data) => { items = data; ajustarCarritoAlStock(); render(); renderBarra(); });
+watchConfigNegocio((cfg) => { document.getElementById('pieNegocio').textContent = lineasProveedor(cfg).join(' · '); });
 watchConfigPago((cfg) => { configPago = cfg; if (!document.getElementById('overlayCheckout').classList.contains('hidden')) renderZonaQr(); });
 renderBarra();
 

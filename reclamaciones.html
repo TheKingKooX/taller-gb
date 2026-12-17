@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0A0B0D">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icono-32.png">
+<title>Libro de Reclamaciones · GB MotoParts</title>
+<meta name="description" content="Libro de Reclamaciones virtual de GB MotoParts. Registra un reclamo o una queja y recibe tu número de registro.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="legal.css">
+</head>
+<body>
+<header class="hdr">
+  <a href="./"><img src="assets/logo-gb-motoparts.png" alt="GB MotoParts"></a>
+  <a class="volver" href="./">Volver a la tienda</a>
+</header>
+<main>
+  <h1>Libro de Reclamaciones</h1>
+  <p class="sub">Hoja de reclamación virtual · Fecha: <span id="hoy"></span></p>
+  <div class="proveedor" id="proveedor"><b>GB MotoParts</b><span class="vacio-dato">Cargando datos del negocio…</span></div>
+
+  <form id="formReclamo" novalidate>
+    <fieldset>
+      <legend>1. Tus datos</legend>
+      <label for="r-nombre">Nombre completo</label>
+      <input id="r-nombre" required minlength="3" maxlength="120" autocomplete="name">
+      <div class="fila">
+        <div><label for="r-documento">DNI o carné de extranjería</label>
+          <input id="r-documento" required minlength="8" maxlength="15" inputmode="numeric" autocomplete="off"></div>
+        <div><label for="r-telefono">Teléfono o WhatsApp</label>
+          <input id="r-telefono" type="tel" required minlength="6" maxlength="15" autocomplete="tel"></div>
+      </div>
+      <label for="r-correo">Correo electrónico (opcional)</label>
+      <input id="r-correo" type="email" maxlength="120" autocomplete="email">
+      <label for="r-domicilio">Domicilio</label>
+      <input id="r-domicilio" required minlength="5" maxlength="250" autocomplete="street-address">
+      <label for="r-apoderado">Si eres menor de edad: nombre de tu padre, madre o apoderado</label>
+      <input id="r-apoderado" maxlength="120">
+    </fieldset>
+
+    <fieldset>
+      <legend>2. Lo que compraste o contrataste</legend>
+      <div class="opciones" role="radiogroup" aria-label="Tipo">
+        <label><input type="radio" name="bienTipo" value="Producto" checked> Producto</label>
+        <label><input type="radio" name="bienTipo" value="Servicio"> Servicio del taller</label>
+      </div>
+      <div class="fila">
+        <div><label for="r-bien">Descripción</label>
+          <input id="r-bien" required minlength="3" maxlength="300" placeholder="Ej. Pastillas de freno TOM Pulsar"></div>
+        <div><label for="r-monto">Monto reclamado (S/)</label>
+          <input id="r-monto" type="number" min="0" max="100000" step="0.01" required inputmode="decimal"></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. Detalle</legend>
+      <div class="opciones" role="radiogroup" aria-label="Tipo de registro">
+        <label><input type="radio" name="tipo" value="Reclamo" checked> Reclamo</label>
+        <label><input type="radio" name="tipo" value="Queja"> Queja</label>
+      </div>
+      <p class="ayuda"><b>Reclamo:</b> no estás conforme con el producto o servicio. <b>Queja:</b> no estás conforme con la atención recibida, sin relación directa con el producto o servicio.</p>
+      <label for="r-detalle">¿Qué pasó?</label>
+      <textarea id="r-detalle" required minlength="10" maxlength="2000"></textarea>
+      <label for="r-pedido">¿Qué solicitas?</label>
+      <textarea id="r-pedido" required minlength="3" maxlength="1000" placeholder="Ej. Cambio del producto, devolución del dinero…"></textarea>
+    </fieldset>
+
+    <label class="check"><input type="checkbox" id="r-acepto" required> Declaro que los datos son verdaderos y acepto que se usen para atender mi reclamo, según la <a href="legal.html#privacidad">Política de privacidad</a>.</label>
+    <p class="error" id="error" role="alert" hidden></p>
+    <div style="margin-top:18px"><button class="btn" type="submit" id="btnEnviar">Enviar al Libro de Reclamaciones</button></div>
+    <p class="leyenda">La formulación del reclamo no impide acudir a otras vías de solución de controversias ni es requisito previo para interponer una denuncia ante el INDECOPI.</p>
+    <p class="leyenda">El proveedor debe dar respuesta al reclamo o queja en un plazo no mayor a quince (15) días hábiles.</p>
+  </form>
+
+  <section class="proveedor hecho copia" id="hecho" hidden tabindex="-1">
+    <h2>Registro recibido</h2>
+    <p>Tu <span id="h-tipo"></span> quedó registrado con el <b>N.° <span id="h-numero"></span></b>. Guarda esta hoja: es tu constancia.</p>
+    <dl id="h-datos"></dl>
+    <p class="leyenda">La formulación del reclamo no impide acudir a otras vías de solución de controversias ni es requisito previo para interponer una denuncia ante el INDECOPI. El proveedor debe dar respuesta en un plazo no mayor a quince (15) días hábiles.</p>
+    <div class="no-imprimir" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px">
+      <button class="btn" type="button" onclick="print()">Guardar o imprimir constancia</button>
+      <a class="btn sec" href="./" style="text-decoration:none">Volver a la tienda</a>
+    </div>
+  </section>
+</main>
+<script type="module">
+import { watchConfigNegocio, crearReclamo } from './firebase.js?v=12';
+import { pintarProveedor } from './legal.js';
+
+const $ = (id) => document.getElementById(id);
+const ahora = new Date();
+$('hoy').textContent = ahora.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+watchConfigNegocio((cfg) => pintarProveedor($('proveedor'), cfg), () => pintarProveedor($('proveedor'), {}));
+
+const form = $('formReclamo');
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const err = $('error');
+  err.hidden = true;
+  if (!form.checkValidity()) {
+    const malo = form.querySelector('input:invalid, textarea:invalid');
+    err.textContent = malo.id === 'r-acepto' ? 'Marca la casilla de declaración para continuar.'
+      : `Revisa el campo «${form.querySelector(`label[for="${malo.id}"]`)?.textContent || 'marcado'}».`;
+    err.hidden = false;
+    malo.focus();
+    return;
+  }
+  const v = (id) => $(id).value.trim();
+  const data = {
+    tipo: form.tipo.value,
+    nombre: v('r-nombre'), documento: v('r-documento'), domicilio: v('r-domicilio'), telefono: v('r-telefono'),
+    bienTipo: form.bienTipo.value, monto: Number($('r-monto').value), descripcionBien: v('r-bien'),
+    detalle: v('r-detalle'), pedido: v('r-pedido'),
+  };
+  if (v('r-correo')) data.correo = v('r-correo');
+  if (v('r-apoderado')) data.apoderado = v('r-apoderado');
+
+  const btn = $('btnEnviar');
+  btn.disabled = true; btn.textContent = 'Enviando…';
+  try {
+    const numero = await crearReclamo(data);
+    mostrarConstancia(String(numero).padStart(6, '0'), data);
+  } catch (e2) {
+    err.textContent = 'No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.';
+    err.hidden = false;
+    btn.disabled = false; btn.textContent = 'Enviar al Libro de Reclamaciones';
+  }
+});
+
+function mostrarConstancia(numero, d) {
+  $('h-tipo').textContent = d.tipo.toLowerCase();
+  $('h-numero').textContent = numero;
+  const filas = [
+    ['Fecha', $('hoy').textContent], ['Nombre', d.nombre], ['Documento', d.documento], ['Domicilio', d.domicilio],
+    ['Contacto', [d.telefono, d.correo].filter(Boolean).join(' · ')], ['Apoderado', d.apoderado],
+    [d.bienTipo, `${d.descripcionBien} · S/ ${d.monto.toFixed(2)}`], ['Detalle', d.detalle], ['Pedido', d.pedido],
+  ].filter(([, x]) => x);
+  $('h-datos').replaceChildren(...filas.flatMap(([k, x]) => {
+    const dt = document.createElement('dt'); dt.textContent = k;
+    const dd = document.createElement('dd'); dd.textContent = x;
+    return [dt, dd];
+  }));
+  form.hidden = true;
+  $('hecho').hidden = false;
+  $('hecho').focus();
+  scrollTo(0, 0);
+}
+</script>
+</body>
+</html>
