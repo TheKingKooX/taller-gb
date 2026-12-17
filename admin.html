@@ -198,6 +198,43 @@ td select{min-height:36px;padding:6px 10px;font-size:13.5px;width:auto}
 .dlg-acciones{display:flex;gap:10px;margin-top:18px}
 .dlg-acciones button{flex:1;height:46px;border-radius:10px;font-weight:700;font-size:14.5px}
 .dlg-sec{background:var(--card-2);border:1px solid var(--line)}
+/* Vista previa: la tarjeta tal como la ve el cliente en la tienda */
+#tbodyInventario tr{cursor:pointer}
+#tbodyInventario tr:hover td{background:rgba(255,255,255,.025)}
+#dlgVista{margin:auto;border:0;padding:16px;border-radius:16px;max-width:300px;width:calc(100% - 32px);max-height:calc(100dvh - 32px);background:var(--bg);color:var(--ink);box-shadow:0 24px 60px rgba(0,0,0,.6)}
+#dlgVista::backdrop{background:rgba(0,0,0,.6)}
+.vp-tit{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:12.5px;color:var(--ink-2);font-weight:600}
+.vp-tit button{width:32px;height:32px;border-radius:8px;background:var(--card-2);border:1px solid var(--line);font-size:18px;line-height:1}
+.vp-card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.vp-card .ph{aspect-ratio:1;background:var(--card-2);display:flex;align-items:center;justify-content:center;color:var(--ink-2)}
+.vp-card .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.vp-body{padding:12px;display:flex;flex-direction:column;gap:6px}
+.vp-body .cat-tag{font-size:11px;color:var(--ink-2)}
+.vp-body b{font-family:var(--font-head);font-size:14px;line-height:1.3}
+.vp-body .stock{font-size:11.5px}
+.vp-body .stock.ok{color:#34D399}
+.vp-body .stock.no{color:#F87171}
+.vp-body .precio{font-family:var(--font-head);font-size:17px;font-weight:800}
+.vp-card .ph{position:relative}
+.vp-foto-btn{position:absolute;right:10px;bottom:10px;height:36px;padding:0 12px;border-radius:9px;background:rgba(10,11,13,.82);border:1px solid var(--line-2);color:#fff;font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:6px;backdrop-filter:blur(6px)}
+.vp-foto-btn:hover{background:rgba(10,11,13,.95)}
+.vp-in{width:100%;background:transparent;border:1px dashed transparent;border-radius:6px;padding:2px 6px;margin:0 -7px;color:inherit;cursor:text;transition:border-color .15s,background-color .15s}
+.vp-in:hover{border-color:var(--line-2)}
+.vp-in:focus{outline:none;border-color:var(--red);border-style:solid;background:var(--card-2)}
+.vp-nombre{resize:none;field-sizing:content;min-height:0;display:block;font-family:var(--font-head);font-size:14px;font-weight:700;line-height:1.3}
+.vp-precio-fila{display:flex;align-items:center;gap:2px;font-family:var(--font-head);font-size:17px;font-weight:800}
+.vp-precio-fila .vp-in{font-size:17px;font-weight:800;width:7.5em;margin:0;-moz-appearance:textfield}
+.vp-precio-fila .vp-in::-webkit-inner-spin-button{display:none}
+.vp-pista{font-size:11.5px;color:var(--ink-2);margin-top:10px}
+.vp-botones{display:flex;gap:8px;margin-top:14px}
+.vp-botones button{flex:1;height:42px;border-radius:10px;font-weight:700;font-size:13.5px}
+.vp-guardar{background:var(--red);color:#fff}
+.vp-guardar[disabled]{opacity:.4}
+.vp-mas{background:var(--card-2);border:1px solid var(--line)}
+.vp-desc{font-size:13px;color:var(--ink-2);line-height:1.5;margin-top:12px}
+.vp-motos{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.vp-motos span{font-size:11.5px;padding:4px 10px;border-radius:999px;background:var(--card-2);border:1px solid var(--line);color:var(--ink-2)}
+.vp-oculto{margin-top:10px;font-size:12.5px;color:var(--warn);font-weight:600}
 .dlg-pri{background:var(--red);color:#fff}
 /* Modo lectura: se ve todo, no se puede cambiar nada */
 body.lectura .row-actions,body.lectura #btnFab,body.lectura #btnNuevoProducto,body.lectura #formProducto,body.lectura #formPago button,body.lectura .btn.ok.chico{display:none!important}
@@ -720,7 +757,7 @@ function renderTabla(items){
     return;
   }
   tbody.innerHTML = items.map(p => `
-    <tr>
+    <tr data-vista="${esc(p.id)}" title="Toca para ver cómo se ve en la tienda">
       <td class="td-foto">${p.foto ? `<img src="${esc(p.foto)}" alt="">` : ''}</td>
       <td data-label="Producto"><b>${esc(p.nombre)}</b><br><small>${esc(p.sku)}${p.sku && p.dispositivo ? ' · ' : ''}${disp(p.dispositivo)}</small></td>
       <td data-label="Categoría"><span class="cat">${esc(p.categoria)}</span></td>
@@ -734,6 +771,89 @@ function renderTabla(items){
 }
 window.__editar = editarProducto;
 window.__borrar = borrarProducto;
+
+// ---- Vista previa: misma tarjeta que en la tienda (funciona en modo lectura y editor) ----
+// En modo editor la misma ventana sirve de edición rápida: foto, nombre y precio.
+// El formulario completo sigue en "Más opciones" (y en el botón Editar de la tabla).
+let vistaId = null, vistaFoto = null;
+function abrirVista(id){
+  const p = currentItems.find(x => x.id === id);
+  if (!p) return;
+  vistaId = id; vistaFoto = null;
+  const editor = !document.body.classList.contains('lectura');
+  const sinStock = (p.stock ?? 0) <= 0;
+  const precio = (p.precio ?? 0).toFixed(2);
+  document.getElementById('vistaTitulo').textContent = editor ? 'Edición rápida · así se ve en la tienda' : 'Así se ve en la tienda';
+  document.getElementById('vistaBody').innerHTML = `
+    <div class="vp-card">
+      <div class="ph">${p.foto ? `<img id="vpImg" src="${esc(p.foto)}" alt="${esc(p.nombre)}">` : '<span id="vpImg">Sin foto</span>'}
+        ${editor ? `<button type="button" class="vp-foto-btn" id="vpFotoBtn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Cambiar foto</button>` : ''}
+      </div>
+      <div class="vp-body">
+        <span class="cat-tag">${esc(p.categoria)}</span>
+        ${editor ? `<textarea class="vp-in vp-nombre" id="vpNombre" rows="2" aria-label="Nombre del producto" maxlength="120">${esc(p.nombre)}</textarea>` : `<b>${esc(p.nombre)}</b>`}
+        <span class="stock ${sinStock ? 'no' : 'ok'}">${sinStock ? 'Sin stock' : `Stock: ${esc(p.stock)}`}</span>
+        ${editor ? `<label class="vp-precio-fila">S/ <input class="vp-in" id="vpPrecio" type="number" min="0" step="0.5" value="${precio}" aria-label="Precio en soles"></label>` : `<span class="precio">S/ ${precio}</span>`}
+      </div>
+    </div>
+    ${p.descripcion ? `<p class="vp-desc">${esc(p.descripcion)}</p>` : ''}
+    ${(p.motos || []).length ? `<div class="vp-motos">${p.motos.map(m => `<span>${esc(m)}</span>`).join('')}</div>` : ''}
+    ${p.activo === false ? '<p class="vp-oculto">Oculto en la tienda: guárdalo con stock desde Más opciones para publicarlo.</p>' : ''}
+    ${editor ? `<p class="vp-pista">Toca el nombre o el precio para cambiarlos.</p>
+    <div class="vp-botones"><button type="button" class="vp-mas" id="vpMas">Más opciones</button><button type="button" class="vp-guardar" id="vpGuardar" disabled>Guardar</button></div>` : ''}`;
+  if (editor) {
+    const marcar = () => document.getElementById('vpGuardar').disabled = !cambiosVista();
+    document.getElementById('vpNombre').oninput = marcar;
+    document.getElementById('vpNombre').onkeydown = (e) => { if (e.key === 'Enter') e.preventDefault(); };
+    document.getElementById('vpPrecio').oninput = marcar;
+    document.getElementById('vpFotoBtn').onclick = () => { const f = document.getElementById('vpFotoArchivo'); f.value = ''; f.click(); };
+    document.getElementById('vpMas').onclick = () => { dlgVista.close(); editarProducto(id); };
+    document.getElementById('vpGuardar').onclick = guardarVista;
+  }
+  dlgVista.showModal();
+}
+function cambiosVista(){
+  const p = currentItems.find(x => x.id === vistaId);
+  const nombre = document.getElementById('vpNombre').value.trim();
+  const precio = Number(document.getElementById('vpPrecio').value);
+  const d = {};
+  if (nombre && nombre !== p.nombre) d.nombre = nombre;
+  if (document.getElementById('vpPrecio').value !== '' && precio >= 0 && precio !== (p.precio ?? 0)) d.precio = precio;
+  if (vistaFoto) d.foto = vistaFoto;
+  return Object.keys(d).length ? d : null;
+}
+async function guardarVista(){
+  const d = cambiosVista();
+  if (!d) return;
+  const b = document.getElementById('vpGuardar');
+  b.disabled = true; b.textContent = 'Guardando…';
+  try {
+    await guardarProducto(vistaId, { ...d, dispositivo: obtenerDispositivo() });
+    dlgVista.close();
+    mostrarToast('Producto actualizado');
+  } catch (err) {
+    b.disabled = false; b.textContent = 'Guardar';
+    mostrarToast('Error al guardar: ' + err.message);
+  }
+}
+document.getElementById('vpFotoArchivo').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    vistaFoto = await comprimirImagen(file);
+    const ph = document.querySelector('#vistaBody .ph');
+    ph.querySelector('#vpImg').outerHTML = `<img id="vpImg" src="${vistaFoto}" alt="">`;
+    document.getElementById('vpGuardar').disabled = false;
+  } catch (err) { mostrarToast('No se pudo leer la imagen: ' + err.message); }
+});
+document.getElementById('tbodyInventario').addEventListener('click', (e) => {
+  if (e.target.closest('button')) return;
+  const tr = e.target.closest('tr[data-vista]');
+  if (tr) abrirVista(tr.dataset.vista);
+});
+const dlgVista = document.getElementById('dlgVista');
+document.getElementById('btnCerrarVista').onclick = () => dlgVista.close();
+dlgVista.onclick = (e) => { if (e.target === dlgVista) dlgVista.close(); };
 
 // ---- Configuración de pago ----
 function cargarFormPago(cfg){
@@ -941,6 +1061,11 @@ function mostrarToast(msg){
     <button type="button" class="dlg-sec" id="dlgAvisoNo"></button>
     <button type="button" class="dlg-pri" id="dlgAvisoSi"></button>
   </div>
+</dialog>
+<dialog id="dlgVista" aria-label="Vista previa del producto">
+  <div class="vp-tit"><span id="vistaTitulo">Así se ve en la tienda</span><button type="button" id="btnCerrarVista" aria-label="Cerrar vista previa">×</button></div>
+  <div id="vistaBody"></div>
+  <input type="file" id="vpFotoArchivo" accept="image/*" hidden>
 </dialog>
 </body>
 </html>
