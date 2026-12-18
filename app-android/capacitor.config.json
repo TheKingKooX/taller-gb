@@ -4,7 +4,7 @@
   "webDir": "www",
   "backgroundColor": "#0B0C0F",
   "server": {
-    "url": "https://thekingkoox.github.io/taller-gb/admin.html",
+    "url": "https://gb-taller-pe.web.app/admin.html",
     "androidScheme": "https"
   }
 }
